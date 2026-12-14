@@ -463,8 +463,8 @@ SEED_LINKS = [
     ("Meridian Legal", "Rebrand — Proposal", "gdoc", 2, 1500, "Toronto, CA", "Desktop"),
     ("Bloom & Fern", "E-commerce Build — SOW", "notion", 8, 74, "Amsterdam, NL", "Mobile"),
     ("Copperline Studio", "Photography Retainer — Quote", "pdf", 0, None, None, None),
-    ("Alder & Sons", "Vehicle Wrap — Estimate", "gdoc", 3, 260, "Dublin, IE", "Desktop"),
-    ("Kite Robotics", "Trade Show Booth — Proposal", "pdf", 4, 430, "Berlin, DE", "Desktop"),
+    ("Alder & Sons", "Stationery System — Estimate", "gdoc", 3, 260, "Dublin, IE", "Desktop"),
+    ("Kite Robotics", "Event Identity — Proposal", "pdf", 4, 430, "Berlin, DE", "Desktop"),
     ("Solstice Media", "Content Engine — Retainer", "notion", 1, 2100, "Sydney, AU", "Tablet"),
     ("Harborview Hotels", "Web Redesign — Proposal", "gdoc", 6, 560, "Lisbon, PT", "Desktop"),
     ("Fernway Foods", "Label Redesign — Quote", "pdf", 0, None, None, None),
@@ -474,7 +474,7 @@ SEED_LINKS = [
     ("Tandem Cycles", "2027 Line Graphics — Estimate", "gdoc", 0, None, None, None),
     ("Quiet Frame Films", "Title Sequence — Proposal", "notion", 3, 800, "Stockholm, SE", "Desktop"),
     ("Peter & Park Architects", "Firm Identity — Proposal", "pdf", 4, 300, "Tokyo, JP", "Desktop"),
-    ("Greenline Logistics", "Fleet Graphics — Quote", "gdoc", 2, 1700, "São Paulo, BR", "Desktop"),
+    ("Greenline Logistics", "Brand Guidelines — Quote", "gdoc", 2, 1700, "São Paulo, BR", "Desktop"),
     ("Moss & Stone", "Product Launch — Proposal", "pdf", 0, None, None, None),
 ]
 
