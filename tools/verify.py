@@ -165,7 +165,7 @@ def api_checks():
     link = created["link"]
     check("create link returns a token", created["ok"] and link["token"].startswith("verify-co-"),
           link["token"])
-    check("short link looks like a product URL", link["shortUrl"] == "https://dpulse.link/" + link["token"],
+    check("short link is printed on this server's own origin", link["shortUrl"] == BASE + "/r/" + link["token"],
           link["shortUrl"])
 
     # a client clicks the tracked link on an iPhone, from Tokyo
@@ -269,7 +269,7 @@ def popup_checks(page):
     token = popup.evaluate("() => DocPulseUI.state.link")
     check("popup creates a tracked link", bool(token) and token.startswith("acme-corp-"), token or "none")
     check("link is shown in the popup", popup.locator("#linkout").is_visible() and
-          popup.locator("#linkText").inner_text().startswith("dpulse.link/"),
+          popup.locator("#linkText").inner_text().startswith("127.0.0.1:"),
           popup.locator("#linkText").inner_text())
     state_txt = popup.locator("#docState").text_content().strip()
     check("document flips to Tracked", state_txt == "Tracked", state_txt)

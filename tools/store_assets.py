@@ -107,7 +107,7 @@ img{{display:block}}
     <p>Open a Google Doc, Notion page or PDF, click the icon, and paste the link into your reply. The popup reads only the tab's URL and title — never the document.</p>
     <ul>
       <li><span class="tick">✓</span><span><b>No OAuth, no client login.</b> Nothing for the client to install.</span></li>
-      <li><span class="tick">✓</span><span><b>Named link in one click</b> — <code style="color:#cfc6ff">dpulse.link/acme-corp-96cb</code></span></li>
+      <li><span class="tick">✓</span><span><b>Named link in one click</b> — <code style="color:#cfc6ff">getdocpulse.com/r/acme-corp-96cb</code></span></li>
       <li><span class="tick">✓</span><span><b>Live alert</b> the moment it is opened.</span></li>
     </ul>
   </div>

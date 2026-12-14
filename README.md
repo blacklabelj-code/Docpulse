@@ -72,7 +72,7 @@ python3 web/server.py            # http://127.0.0.1:8787
 5. Open the link in an incognito window (`/r/<token>?local=1` for the local demo document) and
    watch the popup alert arrive while it is open.
 
-The extension talks to the deployed API (`https://docpulse-usom.onrender.com`) — that host is
+The extension talks to the deployed API (`https://getdocpulse.com`) — that host is
 the single `host_permissions` entry. `python3 tools/point_at_api.py --reset` puts it back on
 the local demo server at `127.0.0.1:8787` for offline work.
 
@@ -88,12 +88,13 @@ python3 tools/point_at_api.py --show            # what the package currently poi
 
 The zip is built from the source tree, so it carries whatever host the source points at —
 right now the live Render service. It was repointed with
-`point_at_api.py https://docpulse-usom.onrender.com --rebuild`, which rewrote `const API` in
+`point_at_api.py https://getdocpulse.com --rebuild`, which rewrote `const API` in
 `popup.js` and `background.js` and replaced the local `host_permissions` entries with that
 origin. `--reset` puts the local demo API back for offline testing.
 
 Store copy, permission justifications and the data-disclosure table are in
-`store/cws-submission.md`; the policy is `store/privacy-policy.html` (paste its hosted URL
+`store/cws-submission.md`; the policy is `store/privacy-policy.html` (hosted at
+`https://blacklabelj-code.github.io/Moatools-pages/docpulse/privacy.html`; paste that URL
 into the dashboard).
 
 ## Deploy (domain + hosting)
@@ -101,7 +102,7 @@ into the dashboard).
 The domain shortlist, live Porkbun prices, payment/refund terms and the full
 deploy checklist are in [`DOMAIN-OPTIONS.md`](DOMAIN-OPTIONS.md).
 
-**Live demo (Render, free plan):** https://docpulse-usom.onrender.com — landing `/`,
+**Live demo (Render, free plan, custom domain `getdocpulse.com`):** https://getdocpulse.com — landing `/`,
 dashboard `/app`, API `/api/stats`. Service `docpulse` (`srv-dcg6q16tlv9c73d21tag`),
 runtime Python, build `pip install -r requirements.txt`, start `python3 web/server.py`,
 health check `/api/stats`, region Oregon, `DOCPULSE_HOST=0.0.0.0`. Free instances sleep
@@ -127,8 +128,8 @@ rebuilds `dist/docpulse-store.zip`).
    popup the URL and title of the tab you're on. `popup.js` maps it to Google Docs / Slides /
    Sheets / Notion / Drive / PDF; anything else falls back to “paste a link”.
 2. **Create** — `POST /api/links` stores `{token, docUrl, docTitle, client, docKind, createdAt}` and
-   returns `https://dpulse.link/<client-slug>-<4 hex>` (the product URL) and the working
-   `/r/<token>` URL the demo serves.
+   returns `shortUrl` = `<public base>/r/<client-slug>-<4 hex>` (the link the popup copies) and
+   the same `/r/<token>` path the server serves.
 3. **Open** — `GET /r/<token>` writes a view: timestamp, device/OS/browser parsed from the User-Agent,
    referrer, and a view id. It then hands the browser to the document with a 900 ms “Opening…”
    interstitial. Revoked or unknown tokens get a plain “this link is no longer active” page.
@@ -181,8 +182,10 @@ server never receives the document itself.
   is already isolated.
 * **Real email/Slack delivery.** The alert pipeline (event → stream → channel) is real; the channel
   adapters are not. The dashboard's “Alert channels” card shows what a connected workspace looks like.
-* **Hosted short domain.** `dpulse.link` is the product URL printed in the UI; the demo serves
-  `/r/<token>`. In the demo bench the Copy button therefore copies the working local URL.
+* **Tracked-link address.** Every link is printed as `<public base>/r/<token>` — the base is
+  `DOCPULSE_PUBLIC_BASE` (set to `https://getdocpulse.com` in `render.yaml`) or, when unset, the
+  Host the request arrived on, so the local demo prints `127.0.0.1:8787` links and the live
+  service prints its own domain. No separate short-link domain is owned or needed.
 * **Accounts.** One workspace (`Namu Studio`), no auth — the popup's “your links” live in
   `chrome.storage`, which is exactly the shape a per-user API would return.
 * **Google Docs read time.** Duration is measured on documents DocPulse serves itself. For a Google
@@ -200,12 +203,12 @@ server never receives the document itself.
 |---|---|---|
 | Manifest | MV3, permissions exactly `activeTab` + `storage`, no content scripts, icons at 16/32/48/128 px | pass |
 | Syntax | `popup.js`, `background.js`, `demo-bridge.js`, `app.js`, `landing.js` parsed by V8 | 5/5 |
-| API | create link → `dpulse.link/<slug>`; open with an iPhone UA → 1 view, `Mobile` | pass |
+| API | create link → `<origin>/r/<slug>`; open with an iPhone UA → 1 view, `Mobile` | pass |
 | API | view reports `Asia/Tokyo` + 184 000 ms → link shows `Tokyo, JP`, avg read 184 000 ms | pass |
 | API | SSE: an open arrives on `/api/stream` while subscribed | pass |
 | API | revoked token → 404; unknown token → 404 | pass |
 | Popup | detects the Google Doc, prefills “Acme Corp”, meter “1 of 3 free links used” | pass |
-| Popup | create → `dpulse.link/acme-corp-…`, document flips to **Tracked**, button becomes Copy | pass |
+| Popup | create → `getdocpulse.com/r/acme-corp-…`, document flips to **Tracked**, button becomes Copy | pass |
 | Popup | live alert “Acme Corp opened your proposal” + the new row appears | pass |
 | Popup | 4th link is gated, create button hidden, upgrade sheet shows $19, sheet dismisses | pass |
 | Popup | `setPlan('pro')` → unlimited meter, Slack unlocked, read-time chips | pass |

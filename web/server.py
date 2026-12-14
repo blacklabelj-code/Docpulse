@@ -23,9 +23,9 @@ so the dashboard has something to show. `--fresh` reseeds. Nothing is written to
 disk, nothing leaves the machine.
 
 The redirect and the document stand-in live on this same origin, which is how the
-demo can measure a reading session end to end. In production `dpulse.link` is a
-hosted short-link host and the document stays on Google/Notion; only the two
-beacons move.
+demo can measure a reading session end to end. In production the client's raw
+document stays on Google/Notion and only the two beacons move; the tracked link
+is `<public base>/r/<token>`, printed from the origin this server is reached on.
 """
 
 import argparse
@@ -48,6 +48,11 @@ PORT = 8787
 # the socket on 0.0.0.0. Locally both default to 127.0.0.1:8787, so the demo
 # commands and tools/verify.py behave exactly as before.
 HOST = os.environ.get("DOCPULSE_HOST", "127.0.0.1")
+# Public origin printed inside tracked links (`<base>/r/<token>`). A hosted
+# deploy sets DOCPULSE_PUBLIC_BASE; otherwise the base is taken from the
+# request's Host header, so the local demo prints local links and the live
+# service prints its own domain.
+PUBLIC_BASE = (os.environ.get("DOCPULSE_PUBLIC_BASE") or "").rstrip("/")
 START = time.time()
 
 # --------------------------------------------------------------------------- #
@@ -338,7 +343,7 @@ def event_for(link, view, kind):
 # --------------------------------------------------------------------------- #
 
 
-def link_payload(link, deep=False):
+def link_payload(link, deep=False, base=None):
     views = sorted(STORE.views_for(link["token"]), key=lambda v: v["ts"])
     last = views[-1] if views else None
     first = views[0] if views else None
@@ -356,7 +361,7 @@ def link_payload(link, deep=False):
         "createdAt": link["createdAt"],
         "revoked": link["revoked"],
         "opens": len(views),
-        "shortUrl": "https://dpulse.link/" + link["token"],
+        "shortUrl": (base or PUBLIC_BASE or "http://127.0.0.1:8787").rstrip("/") + "/r/" + link["token"],
         "url": f"/r/{link['token']}",
         "firstOpen": iso(first["ts"]) if first else None,
         "lastOpen": iso(last["ts"]) if last else None,
@@ -598,6 +603,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def public_base(self):
+        """Origin this request arrived on, used to print `<base>/r/<token>`."""
+        if PUBLIC_BASE:
+            return PUBLIC_BASE
+        host = self.headers.get("Host") or "127.0.0.1:8787"
+        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip() or "http"
+        return f"{proto}://{host}"
+
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -709,7 +722,7 @@ class Handler(BaseHTTPRequestHandler):
                 links = list(STORE.links)
             deep = query.get("deep") == ["1"]
             return self._json({"ok": True, "plan": STORE.plan,
-                               "links": [link_payload(l, deep=deep) for l in links]})
+                               "links": [link_payload(l, deep=deep, base=self.public_base()) for l in links]})
         if path == "/api/stats":
             return self._json(stats_payload())
         if path == "/api/events":
@@ -769,7 +782,7 @@ class Handler(BaseHTTPRequestHandler):
                 url = "https://" + url
             link = STORE.add_link(url, title or "Untitled document", client or "Untitled client",
                                   kind=kind, notify=body.get("notify"))
-            payload = link_payload(link)
+            payload = link_payload(link, base=self.public_base())
             STORE.push({
                 "id": "e_" + link["token"], "type": "link_created", "ts": iso(now()),
                 "token": link["token"], "client": link["client"], "docTitle": link["docTitle"],
@@ -814,7 +827,7 @@ class Handler(BaseHTTPRequestHandler):
                                   tz=tz, duration_ms=0, live=True)
             first = len(STORE.views_for(link["token"])) == 1
             ev = STORE.push(event_for(link, view, "first_open" if first else "open"))
-            return self._json({"ok": True, "event": ev, "link": link_payload(link)})
+            return self._json({"ok": True, "event": ev, "link": link_payload(link, base=self.public_base())})
 
         if path == "/api/reset":
             seed()

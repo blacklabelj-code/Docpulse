@@ -13,7 +13,7 @@
   const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id &&
                     chrome.tabs && chrome.tabs.query);
   const Bridge = globalThis.PulseBridge || null;
-  const API_BASE = Bridge ? (Bridge.apiBase || "") : "https://docpulse-usom.onrender.com";
+  const API_BASE = Bridge ? (Bridge.apiBase || "") : "https://getdocpulse.com";
   const FREE_LINKS = 3;
 
   const $ = (sel) => document.querySelector(sel);

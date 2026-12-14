@@ -10,7 +10,7 @@
     "storage"
   ],
   "host_permissions": [
-    "https://docpulse-usom.onrender.com/*"
+    "https://getdocpulse.com/*"
   ],
   "background": {
     "service_worker": "background.js"

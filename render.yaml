@@ -27,5 +27,7 @@ services:
     envVars:
       - key: DOCPULSE_HOST
         value: 0.0.0.0
+      - key: DOCPULSE_PUBLIC_BASE
+        value: https://getdocpulse.com
       - key: PYTHON_VERSION
         value: "3.12.6"

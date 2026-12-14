@@ -11,10 +11,10 @@ Developer dashboard fields for `dist/docpulse-store.zip`. English is what the da
 | Language | English |
 | Category | Productivity → Workflow & Planning (or "Tools") |
 | Contact email | blacklabel.j@gmail.com |
-| Privacy policy URL | hosted `store/privacy-policy.html` |
+| Privacy policy URL | `https://blacklabelj-code.github.io/Moatools-pages/docpulse/privacy.html` |
 
-> ⚠️ **Before uploading** the API must be live and the zip rebuilt against it:
-> `python3 tools/point_at_api.py https://<your-service>.onrender.com --rebuild`
+> ⚠️ **If the host ever changes**, the zip must be rebuilt against it:
+> `python3 tools/point_at_api.py https://<host> --rebuild`
 > That rewrites `const API` in `popup.js`/`background.js` and replaces the `127.0.0.1` / `localhost` host permissions. A store build that still asks for `http://127.0.0.1/*` will be rejected or flagged.
 
 ---
@@ -74,7 +74,7 @@ DocPulse turns a Google Doc, Notion page or PDF link into a tracked link you can
 ■ How it works
 1. Open the document you want to send.
 2. Click the DocPulse icon: it names the document and prefills a client label.
-3. Copy the tracked link (dpulse.link/acme-corp-96cb) and send it instead of the raw doc URL.
+3. Copy the tracked link (getdocpulse.com/r/acme-corp-96cb) and send it instead of the raw doc URL.
 4. Opens appear in the popup and on the dashboard as they happen.
 
 ■ What you get
@@ -109,9 +109,9 @@ Questions: blacklabel.j@gmail.com
 
 | 항목 | 상태 |
 |---|---|
-| ZIP | ✅ `dist/docpulse-store.zip` 12파일, `host_permissions` = `https://docpulse-usom.onrender.com/*` (2026-12-15 라이브 API로 교체 후 재빌드). 교체 전 빌드에서 실제 크롬 로드·서비스워커 등록·팝업 부팅·콘솔 오류 0을 확인했고, 교체 후 빌드는 정적 검사(매니페스트 MV3·host_permissions·API 상수) 통과 — 크롬 로드 재검수는 Chromium 시스템 라이브러리가 있는 환경에서 한 번 더 돌려야 함 |
+| ZIP | ✅ `dist/docpulse-store.zip` 12파일, `host_permissions` = `https://getdocpulse.com/*` (2026-12-15 커스텀 도메인 연결 후 재빌드, API 상수 2곳도 동일). 교체 전 빌드에서 실제 크롬 로드·서비스워커 등록·팝업 부팅·콘솔 오류 0을 확인했고, 교체 후 빌드는 정적 검사(매니페스트 MV3·host_permissions·API 상수) 통과 |
 | 스크린샷·타일 | ✅ 1280×800 3장, 440×280 1장 |
-| API 주소 | ✅ `https://docpulse-usom.onrender.com` (Render 무료 웹서비스 `docpulse`, 2026-12-15 배포). `/`, `/app`, `/api/stats` 200 확인, 15분 무접속 시 슬립·첫 요청 50초 지연 |
+| API 주소 | ✅ `https://getdocpulse.com` (Render 무료 웹서비스 `docpulse` + Porkbun 커스텀 도메인, SSL 발급 완료). `/`, `/app`, `/api/stats` 200 확인, 15분 무접속 시 슬립·첫 요청 50초 지연 |
 | 결제(Stripe) | ❌ 없음 — 팝업의 "Start 7-day trial"/업그레이드는 "checkout is not connected" 안내만 뜸 |
 | 계정·라이선스 | ❌ 없음 — 워크스페이스 1개, `chrome.storage`에 링크 보관 |
 | 서버 영속성 | ❌ 메모리 저장(재시작 시 시드 24건으로 초기화) |
