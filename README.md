@@ -101,6 +101,12 @@ into the dashboard).
 The domain shortlist, live Porkbun prices, payment/refund terms and the full
 deploy checklist are in [`DOMAIN-OPTIONS.md`](DOMAIN-OPTIONS.md).
 
+**Live demo (Render, free plan):** https://docpulse-usom.onrender.com — landing `/`,
+dashboard `/app`, API `/api/stats`. Service `docpulse` (`srv-dcg6q16tlv9c73d21tag`),
+runtime Python, build `pip install -r requirements.txt`, start `python3 web/server.py`,
+health check `/api/stats`, region Oregon, `DOCPULSE_HOST=0.0.0.0`. Free instances sleep
+after 15 minutes without traffic, so the first request can take ~50 s.
+
 Hosted deploy is prepared: `web/server.py` reads `$PORT` and `DOCPULSE_HOST`
 (default `127.0.0.1`, so local runs are unchanged), and `render.yaml` deploys the
 whole thing as one free Render web service (`python3 web/server.py`).
@@ -109,9 +115,11 @@ whole thing as one free Render web service (`python3 web/server.py`).
 PORT=9123 DOCPULSE_HOST=0.0.0.0 python3 web/server.py   # same server, hosted-style binding
 ```
 
-After the domain is live, point the extension at it: `const API` in
-`extension/popup.js` and `extension/background.js`, plus `host_permissions` in
-`extension/manifest.json`.
+The extension is already pointed at the live host shown above; when a custom domain
+is live, re-point it with
+`python3 tools/point_at_api.py https://<host> --rebuild` (it rewrites `extension/popup.js`,
+`extension/background.js` and `host_permissions` in `extension/manifest.json`, then
+rebuilds `dist/docpulse-store.zip`).
 
 ## How the tracking actually works
 

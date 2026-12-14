@@ -7,7 +7,7 @@
  * and fire `chrome.notifications` from there.
  */
 
-const API = "http://127.0.0.1:8787";
+const API = "https://docpulse-usom.onrender.com";
 const BRAND = "#4B4BF7";
 
 async function unread() {
