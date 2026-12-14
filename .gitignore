@@ -7,3 +7,6 @@ __pycache__/
 dist/
 # previews/ are internal review screenshots (~3.4 MB); not part of the deployed app
 previews/
+# Internal evidence shots (developer dashboards: account email, order screens) — not published
+store/cws-pending-review.png
+store/porkbun-autorenew-off.png

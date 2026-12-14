@@ -51,7 +51,8 @@ Unlike a purely local extension, DocPulse **does** send data to its own server. 
 | Personally identifiable information | **No** (no names, emails or accounts are collected by the extension itself; the "client label" is free text the user types) | |
 | Authentication information | **No** — no OAuth, no passwords, no Google account access | |
 | Website content | **No** — the extension never reads document content | |
-| Health / financial / payment / location (GPS) / personal communications | **No** | |
+| Location | **Yes** (filed 2026-12-15) | The open event records the *approximate* region the browser's own IANA timezone maps to (e.g. `Austin, US`). No GPS, no IP address is stored, but Google's location category covers region, so it is declared. |
+| Health / financial / payment / personal communications | **No** | |
 
 Certifications: not sold to third parties · used only for the single purpose · not used for creditworthiness.
 
@@ -116,4 +117,7 @@ Questions: blacklabel.j@gmail.com
 | 계정·라이선스 | ❌ 없음 — 워크스페이스 1개, `chrome.storage`에 링크 보관 |
 | 서버 영속성 | ❌ 메모리 저장(재시작 시 시드 24건으로 초기화) |
 | 실제 알림 발송 | ❌ 이메일·Slack 어댑터 미구현(파이프라인만 존재) |
-| 개인정보처리방침 | 초안 작성됨(`store/privacy-policy.en.md`) — 수신자(제3자) 열람 기록 조항 포함 |
+| 개인정보처리방침 | ✅ `https://blacklabelj-code.github.io/Moatools-pages/docpulse/privacy.html` (200 OK, 호스트 표기 `getdocpulse.com`) — 수신자(제3자) 열람 기록 조항 포함 |
+| 심사 제출 | ✅ 2026-12-15 08:32 KST 제출, **검토 대기 중** (항목 ID `mfinlnpmdjplhindnhmfplpcgacmdbdh`, 통과 시 자동 게시) — 캡처 `store/cws-pending-review.png` |
+| 스토어 등록정보 | ✅ 카테고리 생산성→워크플로 및 계획, 언어 영어(미국), 홈페이지·지원 URL `https://getdocpulse.com`, 아이콘 128px + 스크린샷 3장 + 프로모 타일 업로드 |
+| 남은 흠 | 스크린샷 1장의 예시 링크가 `dpulse.link/acme-corp-96cb`로 그려져 있음(실제 출력은 `getdocpulse.com/r/…`). 이 컨테이너에 Chromium이 없어(pw 다운로드 차단) 재생성 못 함 — 승인 후 여유 있을 때 `PLAYWRIGHT_BROWSERS_PATH`가 있는 환경에서 `tools/store_assets.py` 재실행 후 스크린샷만 교체 |
