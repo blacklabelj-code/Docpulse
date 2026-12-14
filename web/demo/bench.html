@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocPulse · extension popup bench</title>
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="bench.css">
+</head>
+<body>
+
+<header class="bench-bar">
+  <div class="bench-brand">
+    <img src="../../extension/icons/icon128.png" width="30" height="30" alt="">
+    <div>
+      <b>DocPulse</b>
+      <span>Extension popup, running against the live demo API</span>
+    </div>
+  </div>
+  <div class="bench-right">
+    <span class="chip"><b>MV3</b> 2 permissions</span>
+    <span class="chip"><b>1</b> click to track</span>
+    <a class="chip link" href="/app">Open the dashboard →</a>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="stage-note">
+    <span class="eyebrow">Same UI, same code</span>
+    <h1>The popup is the product.</h1>
+    <p>Click the toolbar icon on a Google Doc, label it for yourself, and get a link you can paste
+       into the reply. Opens land in the popup as they happen.</p>
+  </div>
+
+  <div class="browser" id="browser">
+    <div class="chrome">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="tab on">
+        <span class="tab-fav gdoc" aria-hidden="true">G</span>
+        <span class="tab-title">Acme Corp — Q1 Proposal - Google Docs</span>
+        <span class="tab-x" aria-hidden="true">×</span>
+      </div>
+      <div class="tab-new" aria-hidden="true">+</div>
+    </div>
+    <div class="omnibox">
+      <div class="nav-btns" aria-hidden="true">
+        <span>‹</span><span>›</span><span class="reload">⟳</span>
+      </div>
+      <div class="url"><span class="lock" aria-hidden="true">🔒</span>docs.google.com/document/d/1AcmeQ1BrandRefresh2027/edit</div>
+      <div class="ext-zone">
+        <span class="ext-btn active" title="DocPulse">
+          <img src="../../extension/icons/icon32.png" width="17" height="17" alt="DocPulse">
+        </span>
+      </div>
+    </div>
+    <div class="viewport">
+      <iframe id="docFrame" src="docs-view.html" title="Google Docs — Acme Corp Q1 Proposal"></iframe>
+      <div class="popup-host" id="popupHost">
+        <iframe id="popupFrame" src="/extension/popup.html?demo=1" title="DocPulse popup"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <p class="stage-foot">
+    The popup talks to <code>127.0.0.1:8787</code> exactly as the packaged extension does — creating a
+    link here really does create one, and the eye button opens the tracked page a client would see.
+  </p>
+</main>
+
+<script src="bench.js"></script>
+</body>
+</html>

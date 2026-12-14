@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DocPulse</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+<header class="ph">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h3.1l2.2-6.6 3.4 11.2 2.3-7.2 1.6 2.6H21"/></svg>
+    </span>
+    <div class="brand-txt">
+      <b>DocPulse</b>
+      <span>Proposal open tracker</span>
+    </div>
+  </div>
+  <div class="ph-right">
+    <span class="live" id="liveChip" title="Connected to DocPulse"><i></i><span>Live</span></span>
+    <button class="icon-btn" id="planBtn" type="button" title="Plan &amp; settings" aria-label="Plan and settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.1M12 18.7v2.1M4.8 12H2.7M21.3 12h-2.1M6.9 6.9 5.4 5.4M18.6 18.6l-1.5-1.5M17.1 6.9l1.5-1.5M5.4 18.6l1.5-1.5"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- loading -->
+  <section id="secLoading" class="skeleton-wrap" aria-busy="true">
+    <div class="sk sk-doc"></div>
+    <div class="sk sk-line" style="width:64%"></div>
+    <div class="sk sk-line" style="width:88%"></div>
+    <div class="sk sk-btn"></div>
+  </section>
+
+  <!-- a document we can track -->
+  <section id="secDoc" hidden>
+    <div class="doc">
+      <span class="doc-ico" id="docIcon" data-kind="gdoc">G</span>
+      <div class="doc-txt">
+        <div class="doc-title" id="docTitle">Untitled document</div>
+        <div class="doc-sub"><span id="docHost">docs.google.com</span><span class="dot"></span><span id="docKind">Google Docs</span></div>
+      </div>
+      <span class="doc-state" id="docState">Not tracked</span>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Client or project label <em>only you see this</em></span>
+      <input id="client" type="text" maxlength="80" spellcheck="false" autocomplete="off"
+             placeholder="e.g. Acme Corp — Q1 Proposal">
+    </label>
+
+    <div class="opts">
+      <label class="toggle">
+        <input type="checkbox" id="alerts" checked>
+        <span class="trk" aria-hidden="true"><i></i></span>
+        <span class="toggle-txt">Alert me on every open</span>
+      </label>
+      <div class="channels" id="channels" aria-label="Alert channels">
+        <span class="ch on" data-ch="email">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.6" y="3.2" width="12.8" height="9.6" rx="1.8"/><path d="m2.4 4.4 5.6 4 5.6-4"/></svg>Email</span>
+        <span class="ch on" data-ch="slack">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Slack</span>
+        <span class="pro-tag" id="alertProTag" title="Slack alerts are a Pro feature">PRO</span>
+      </div>
+    </div>
+
+    <button class="btn primary" id="createBtn" type="button">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 11.8 16.6 3.4M16.6 3.4H10.9M16.6 3.4v5.7"/><path d="M15.4 11.7v3.6a1.9 1.9 0 0 1-1.9 1.9H4.3a1.9 1.9 0 0 1-1.9-1.9V6.1a1.9 1.9 0 0 1 1.9-1.9h3.6"/></svg>
+      <span id="createLabel">Create tracked link</span>
+    </button>
+
+    <div class="gate" id="gate" hidden>
+      <div class="gate-txt"><b>3 of 3 free links used</b><span>Pro removes the limit and unlocks read time.</span></div>
+      <button class="btn small" id="gateBtn" type="button">Upgrade — $19/mo</button>
+    </div>
+  </section>
+
+  <!-- not a document -->
+  <section id="secOther" hidden>
+    <div class="other-head">
+      <span class="other-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6"/>
+        </svg>
+      </span>
+      <div>
+        <div class="other-title">This tab isn’t a document</div>
+        <div class="other-sub">Paste a Google Doc, Notion page or PDF link to track it.</div>
+      </div>
+    </div>
+    <label class="field">
+      <span class="field-label">Document link</span>
+      <input id="pasteUrl" type="url" spellcheck="false" autocomplete="off" placeholder="https://docs.google.com/document/d/…">
+    </label>
+    <label class="field">
+      <span class="field-label">Client or project label</span>
+      <input id="pasteClient" type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="e.g. Acme Corp — Q1 Proposal">
+    </label>
+    <button class="btn primary" id="pasteCreateBtn" type="button">Create tracked link</button>
+  </section>
+
+  <!-- generated link -->
+  <section class="linkout" id="linkout" hidden>
+    <div class="linkout-top">
+      <span class="linkout-k">Tracked link</span>
+      <span class="linkout-new" id="linkoutNew">new</span>
+    </div>
+    <div class="link-box">
+      <code id="linkText">dpulse.link/acme-corp-2f9c</code>
+      <button class="copy" id="copyBtn" type="button">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.2" y="5.2" width="8.2" height="8.2" rx="1.7"/><path d="M10.8 5.2V3.9A1.7 1.7 0 0 0 9.1 2.2H3.9A1.7 1.7 0 0 0 2.2 3.9v5.2a1.7 1.7 0 0 0 1.7 1.7h1.3"/></svg>
+        <span id="copyLabel">Copy</span>
+      </button>
+      <button class="ghost-eye" id="previewBtn" type="button" title="See what your client sees" aria-label="Preview what your client sees">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 8s2.4-4.1 6.5-4.1S14.5 8 14.5 8s-2.4 4.1-6.5 4.1S1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="1.8"/></svg>
+      </button>
+    </div>
+    <p class="link-hint" id="linkHint">Send it instead of the raw doc. Every open lands below.</p>
+  </section>
+
+  <!-- activity -->
+  <section class="activity">
+    <div class="act-head">
+      <h2>Recent opens <span class="act-count" id="actCount">0</span></h2>
+      <a class="act-more" id="dashLink" href="#" target="_blank" rel="noreferrer">Dashboard<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 2.5h5.5V8M9.2 2.8 3 9"/></svg></a>
+    </div>
+    <ul class="act-list" id="actList"></ul>
+    <div class="act-empty" id="actEmpty" hidden>
+      <div class="act-empty-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.4"/></svg>
+      </div>
+      <b>No opens yet</b>
+      <span>Links you create show up here the second a client reads them.</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pf">
+  <div class="quota" id="quota">
+    <span class="quota-bar"><i id="quotaFill" style="width:0%"></i></span>
+    <span class="quota-txt" id="quotaTxt">0 of 3 free links used</span>
+  </div>
+  <div class="pf-right">
+    <button class="plan-chip" id="planChip" type="button">Free plan</button>
+  </div>
+</footer>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite">
+  <span class="toast-dot" aria-hidden="true"></span>
+  <div class="toast-txt"><b id="toastTitle">Acme Corp opened your proposal</b><span id="toastSub">just now · Austin, US · Desktop</span></div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <button class="sheet-x" id="sheetClose" type="button" aria-label="Close">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m3 3 8 8M11 3l-8 8"/></svg>
+    </button>
+    <div class="sheet-badge">DocPulse Pro</div>
+    <h3 id="sheetTitle">Know the moment. Every time.</h3>
+    <p class="sheet-sub">For freelancers and studios who’d rather follow up on the right day.</p>
+    <ul class="sheet-list">
+      <li><i>∞</i><div><b>Unlimited tracked links</b><span>No 3-link cap, no monthly reset games.</span></div></li>
+      <li><i>◷</i><div><b>Read time per open</b><span>See 41s skims vs 4m reads, per view.</span></div></li>
+      <li><i>#</i><div><b>Instant Slack &amp; email alerts</b><span>Push to #sales the moment it’s opened.</span></div></li>
+      <li><i>◎</i><div><b>Your branding on the link page</b><span>No “Powered by DocPulse” for clients.</span></div></li>
+    </ul>
+    <div class="sheet-price">
+      <div class="sp-amount">$19<span>/mo</span></div>
+      <div class="sp-note">or $180/yr — two months free<br>Cancel anytime, keep your links.</div>
+    </div>
+    <button class="btn primary" id="buyBtn" type="button">Start Pro — $19/mo</button>
+    <button class="btn quiet" id="stayFree" type="button">Continue on Free</button>
+    <p class="sheet-fine">Prototype build · checkout is not connected.</p>
+  </div>
+</div>
+
+<script src="demo-bridge.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

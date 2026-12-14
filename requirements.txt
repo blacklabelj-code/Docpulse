@@ -1,0 +1,2 @@
+# DocPulse runs on the Python standard library alone — nothing to install.
+# This file exists so hosts (Render, Railway, …) detect a Python service.

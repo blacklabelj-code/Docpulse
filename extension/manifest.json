@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "DocPulse — Proposal Open Tracker",
+  "short_name": "DocPulse",
+  "version": "1.0.0",
+  "description": "Turn a Doc, Notion page or PDF into a tracked proposal link. See who opened it, when and for how long — with an instant alert.",
+  "minimum_chrome_version": "114",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://api.docpulse.io/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "DocPulse — track this document",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

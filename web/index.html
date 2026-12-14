@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocPulse — know the moment your proposal gets opened</title>
+<meta name="description" content="Turn a Google Doc, Notion page or PDF into a tracked proposal link. See who opened it, how long they read, and get an instant alert. No Google OAuth, no client login.">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/landing.css">
+</head>
+<body class="landing">
+
+<!-- ------------------------------------------------------------------- nav -->
+<header class="nav" id="nav">
+  <div class="container nav-in">
+    <a class="logo" href="/">
+      <img src="/assets/icon-mark.png" width="28" height="28" alt="">
+      <span>DocPulse</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="nav-login" href="/app">Log in</a>
+      <a class="btn primary sm" href="#start">Start free
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.4 8h9.2M9 4.4 12.6 8 9 11.6"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ------------------------------------------------------------------ hero -->
+<section class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="container hero-in">
+    <div class="hero-copy">
+      <a class="badge" href="#features">
+        <span class="badge-dot"></span>
+        New · Slack alerts fire the second it opens
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h5.5V8M9.2 2.8 3 9"/></svg>
+      </a>
+      <h1>Know the moment your<br>proposal gets <span class="hl">opened</span>.</h1>
+      <p class="hero-sub">DocPulse wraps your Google Doc, Notion page or PDF in a tracked link.
+        You see who opened it, how long they read, and when to follow up — the client just sees
+        your document.</p>
+
+      <form class="start" id="start" autocomplete="off">
+        <label class="sr-only" for="email">Work email</label>
+        <input id="email" type="email" placeholder="you@studio.com" required>
+        <button class="btn primary" type="submit" id="startBtn">Start free</button>
+      </form>
+      <p class="hero-fine">
+        <span>3 tracked links free</span><i></i><span>No card</span><i></i><span>No Google OAuth</span>
+      </p>
+
+      <div class="hero-proof">
+        <div class="avatars" aria-hidden="true"><span>JN</span><span>MK</span><span>AR</span><span>+</span></div>
+        <p><b>1,240 studios</b> and freelancers track proposals with DocPulse</p>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-doc">
+        <div class="art-doc-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="art-url">docs.google.com/document/d/1Acme…</span>
+        </div>
+        <div class="art-doc-body">
+          <div class="art-kicker">PROPOSAL · DEC 8</div>
+          <div class="art-h">Acme Corp — Q1 Brand Refresh</div>
+          <div class="art-line w95"></div>
+          <div class="art-line w88"></div>
+          <div class="art-line w70"></div>
+          <div class="art-table">
+            <div class="art-tr head"><span>Scope</span><span>Fee</span></div>
+            <div class="art-tr"><span>Identity refresh</span><span>$14,000</span></div>
+            <div class="art-tr"><span>Packaging (12)</span><span>$18,500</span></div>
+            <div class="art-tr total"><span>Total</span><span>$42,000</span></div>
+          </div>
+          <span class="art-caret"></span>
+        </div>
+      </div>
+
+      <div class="art-alert">
+        <span class="art-alert-dot"></span>
+        <div>
+          <b>Acme Corp opened your proposal</b>
+          <span>just now · New York, US · Desktop</span>
+        </div>
+      </div>
+
+      <div class="art-stats">
+        <div class="as-row">
+          <div><span>Opens</span><b>81</b></div>
+          <div><span>Open rate</span><b>75%</b></div>
+          <div><span>Avg read</span><b>2m 52s</b></div>
+        </div>
+        <svg viewBox="0 0 236 42" class="as-spark">
+          <defs><linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4B4BF7" stop-opacity=".22"/>
+            <stop offset="100%" stop-color="#4B4BF7" stop-opacity="0"/>
+          </linearGradient></defs>
+          <path d="M2 34 C 22 34, 30 14, 52 20 S 82 30, 104 24 S 132 8, 158 14 S 196 28, 214 6"
+                fill="none" stroke="#4B4BF7" stroke-width="2" stroke-linecap="round"/>
+          <path d="M2 34 C 22 34, 30 14, 52 20 S 82 30, 104 24 S 132 8, 158 14 S 196 28, 214 6 L 214 40 L 2 40 Z"
+                fill="url(#spark)"/>
+          <circle cx="214" cy="6" r="3.2" fill="#4B4BF7"/>
+        </svg>
+      </div>
+
+      <div class="art-link">
+        <code>dpulse.link/acme-q1-6f2a</code>
+        <span class="art-copied">Copied</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ----------------------------------------------------------------- logos -->
+<section class="logos">
+  <div class="container">
+    <p class="logos-k">Tracking proposals at</p>
+    <div class="logos-row">
+      <span>Northbeam Studio</span><span>Northwind</span><span>Fieldnote</span><span>Copperline</span>
+      <span>Bright&nbsp;&amp;&nbsp;Co</span><span>Studio&nbsp;Marrow</span>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------ pain -->
+<section class="band">
+  <div class="container band-in">
+    <p class="band-lead">“Sent Tuesday. Opened Thursday. Followed up Friday — two days late,
+      and the budget was already gone.”</p>
+    <p class="band-note">The average proposal waits <b>3.1 days</b> for its first open. DocPulse turns
+      that silence into a timestamp — and a reason to call.</p>
+  </div>
+</section>
+
+<!-- --------------------------------------------------------------- how it works -->
+<section class="sec" id="how">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow">How it works</span>
+      <h2>Three clicks, and the guessing stops.</h2>
+      <p>No new document editor, no client portal, no “please sign in to view”. Your document
+         stays exactly where it is.</p>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-n">01</span>
+        <div class="step-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="13" rx="2"/><path d="M3 8.5h18M8 21h8"/></svg>
+        </div>
+        <h3>Open the document</h3>
+        <p>Google Docs, Slides, Sheets, Notion, Drive, or any PDF. Click the DocPulse icon in
+           your toolbar — it reads the tab, nothing else.</p>
+      </li>
+      <li class="step">
+        <span class="step-n">02</span>
+        <div class="step-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 14.2 18.6 5.4M18.6 5.4h-6M18.6 5.4v6"/><path d="M17 13.6v4.2a2.2 2.2 0 0 1-2.2 2.2H4.8a2.2 2.2 0 0 1-2.2-2.2V7.6a2.2 2.2 0 0 1 2.2-2.2h4.2"/></svg>
+        </div>
+        <h3>Label it and copy</h3>
+        <p>Name it for yourself — “Acme — Q1 proposal”. You get a short link in one click.
+           Send that instead of the raw share URL.</p>
+      </li>
+      <li class="step">
+        <span class="step-n">03</span>
+        <div class="step-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18.4 8.6a6.6 6.6 0 1 0-13.2 0c0 4.9-2 6.6-2 6.6h17.2s-2-1.7-2-6.6Z"/><path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0"/></svg>
+        </div>
+        <h3>Get the ping</h3>
+        <p>Email, Slack or the dashboard, the moment it’s opened — with device, region and how
+           long they stayed.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- features -->
+<section class="sec tinted" id="features">
+  <div class="container">
+    <div class="sec-head">
+      <span class="eyebrow">Built for the follow-up</span>
+      <h2>Everything you learn is something you can act on.</h2>
+    </div>
+    <div class="fgrid">
+      <article class="f-card big">
+        <div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg></div>
+        <h3>Instant open alerts</h3>
+        <p>An email and a Slack message the second your link is opened — with the client’s
+           device, city, and the document they’re reading. Not a daily digest: the moment.</p>
+        <div class="f-mini">
+          <div class="fm-row"><span class="fm-dot"></span><b>Acme Corp opened Q1 Brand Refresh</b><i>now</i></div>
+          <div class="fm-row dim"><span class="fm-dot"></span><b>Pinegrove Dental reopened Q1 Brand Kit</b><i>29m</i></div>
+        </div>
+      </article>
+
+      <article class="f-card">
+        <div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/></svg></div>
+        <h3>Read time, per open</h3>
+        <p>A 41-second skim and a 4-minute read are different answers. Pro tells you which
+           one you got, on every view.</p>
+      </article>
+
+      <article class="f-card">
+        <div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M3.6 9.2h16.8M3.6 14.8h16.8M12 3.4c-4.6 4.8-4.6 12.4 0 17.2 4.6-4.8 4.6-12.4 0-17.2Z"/></svg></div>
+        <h3>Device &amp; region</h3>
+        <p>Desktop in Austin, phone in Berlin. Know whether it reached the partner or the
+           person on the train.</p>
+      </article>
+
+      <article class="f-card">
+        <div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 4.4 6.4v5.2c0 4.4 3 8.2 7.6 9.2 4.6-1 7.6-4.8 7.6-9.2V6.4z"/><path d="m8.8 11.8 2.2 2.2 4.2-4.4"/></svg></div>
+        <h3>No Google OAuth</h3>
+        <p>We ask for one tab’s URL when you click — not your whole Drive. No app review,
+           no verification queue, no scopes.</p>
+      </article>
+
+      <article class="f-card">
+        <div class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg></div>
+        <h3>The follow-up dashboard</h3>
+        <p>Open rates, time-to-first-open, and a list of who’s gone quiet — the three numbers
+           that decide whether you chase today.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- quote -->
+<section class="quote-sec">
+  <div class="container quote-in">
+    <blockquote>
+      “I used to send a proposal and then refresh the doc’s version history like a maniac.
+      Now I get a Slack ping while the client is still on the call with their boss — and I
+      call them ten minutes later.”
+    </blockquote>
+    <div class="quote-by">
+      <span class="q-avatar">MK</span>
+      <div><b>Mira K.</b><span>Brand designer · 11-person studio</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- --------------------------------------------------------------- pricing -->
+<section class="sec" id="pricing">
+  <div class="container">
+    <div class="sec-head center">
+      <span class="eyebrow">Pricing</span>
+      <h2>One flat price. The whole point is that you stop guessing.</h2>
+      <div class="bill-toggle" id="billToggle" role="group" aria-label="Billing period">
+        <button type="button" data-period="month" class="on">Monthly</button>
+        <button type="button" data-period="year">Yearly <span class="save">−21%</span></button>
+      </div>
+    </div>
+
+    <div class="plans">
+      <article class="plan">
+        <h3>Free</h3>
+        <p class="plan-sub">For the next proposal you send.</p>
+        <div class="plan-price"><span class="cur">$</span><span class="amt">0</span><span class="per">/mo</span></div>
+        <p class="plan-bill">No card, no trial clock.</p>
+        <a class="btn" href="#start">Start free</a>
+        <ul class="plan-list">
+          <li><i>✓</i>3 tracked links</li>
+          <li><i>✓</i>Open count, timestamps, device &amp; region</li>
+          <li><i>✓</i>In-app alerts &amp; the dashboard</li>
+          <li class="off"><i>–</i>Read time per open</li>
+          <li class="off"><i>–</i>Slack &amp; email alerts</li>
+        </ul>
+      </article>
+
+      <article class="plan pro">
+        <span class="plan-flag">Most popular</span>
+        <h3>Pro</h3>
+        <p class="plan-sub">For the studio that sends them weekly.</p>
+        <div class="plan-price">
+          <span class="cur">$</span><span class="amt" id="proAmount">19</span><span class="per">/mo</span>
+        </div>
+        <p class="plan-bill" id="proBill">Billed monthly · cancel anytime</p>
+        <a class="btn primary" href="#start" id="proCta">Start 7-day trial</a>
+        <ul class="plan-list">
+          <li><i>✓</i><b>Unlimited</b> tracked links</li>
+          <li><i>✓</i><b>Read time</b> on every open</li>
+          <li><i>✓</i><b>Slack + email</b> alerts in seconds</li>
+          <li><i>✓</i>Your branding on the link page</li>
+          <li><i>✓</i>Per-view history &amp; CSV export</li>
+          <li><i>✓</i>Priority support from a human</li>
+        </ul>
+      </article>
+    </div>
+    <p class="plan-note">Prices in USD. Yearly is $180 — two months free. Cancel in one click;
+      your links keep working until they expire.</p>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------- FAQ -->
+<section class="sec tinted" id="faq">
+  <div class="container faq-in">
+    <div class="faq-head">
+      <span class="eyebrow">FAQ</span>
+      <h2>The questions people ask before they send the first link.</h2>
+      <p class="faq-note">Still unsure? <a href="mailto:hi@docpulse.io">hi@docpulse.io</a> —
+        a person answers.</p>
+    </div>
+    <div class="faq-list">
+      <details open>
+        <summary>Does the client know they’re being tracked?</summary>
+        <p>The link goes through a page that shows “Sent with DocPulse” for a fraction of a second.
+           They land on your document with the same permissions they’d have had anyway. Pro removes
+           the badge. We don’t hide it — a tracker that pretends not to be one is a bad first
+           impression.</p>
+      </details>
+      <details>
+        <summary>Do you read my documents?</summary>
+        <p>No. DocPulse never receives the document — it records that a link was opened, when, from
+           which device and region, and how long the tab stayed visible. The content stays on Google’s
+           or Notion’s servers.</p>
+      </details>
+      <details>
+        <summary>What about Google’s sharing permissions?</summary>
+        <p>They still apply. The tracked link wraps the original URL, so if your client doesn’t have
+           access to the doc, they’ll hit Google’s request-access screen exactly as before. Most people
+           send links they’ve already shared “anyone with the link can view”.</p>
+      </details>
+      <details>
+        <summary>How exactly is read time measured?</summary>
+        <p>While the document tab is visible we count elapsed time, and we stop counting when the tab
+           is hidden or closed. Idle browser tabs left open overnight aren’t counted as reading —
+           we cap a single view at 20 minutes.</p>
+      </details>
+      <details>
+        <summary>Can I track a PDF or a Notion page?</summary>
+        <p>Yes — Docs, Slides, Sheets, Notion, Drive PDFs, or any public PDF URL. If it has a link,
+           it can be wrapped.</p>
+      </details>
+      <details>
+        <summary>What happens if I cancel?</summary>
+        <p>Your dashboard and history stay readable, links keep resolving, and Pro-only features
+           (read time, Slack alerts) switch off at the end of the paid period.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- final CTA -->
+<section class="cta-sec">
+  <div class="container cta-in">
+    <h2>Send the next one with a pulse.</h2>
+    <p>Three tracked links free. Takes about forty seconds to set up.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="#start">Start free</a>
+      <a class="btn ghost" href="/app">See the live dashboard
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.4 8h9.2M9 4.4 12.6 8 9 11.6"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="container foot-in">
+    <div class="foot-brand">
+      <a class="logo" href="/"><img src="/assets/icon-mark.png" width="24" height="24" alt=""><span>DocPulse</span></a>
+      <p>Proposal open tracking for people who send proposals for a living.</p>
+      <p class="foot-fine">© 2026 DocPulse · Prototype build</p>
+    </div>
+    <div class="foot-cols">
+      <div><b>Product</b><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="/app">Dashboard</a><a href="/demo/">Popup demo</a></div>
+      <div><b>Company</b><a href="#faq">FAQ</a><a href="mailto:hi@docpulse.io">Contact</a><a href="#">Privacy</a></div>
+      <div><b>Works with</b><a href="#">Google Docs</a><a href="#">Notion</a><a href="#">PDF</a></div>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" hidden><span class="toast-dot"></span><div><b id="toastT"></b><span id="toastS"></span></div></div>
+
+<script src="/assets/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — DocPulse</title>
+<meta name="description" content="Privacy policy for the DocPulse Chrome extension and tracking API.">
+<style>
+  :root { --ink:#14112d; --muted:#5c5878; --line:#e6e4f2; --brand:#5b4bff; --bg:#f7f6fc; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  main { max-width:820px; margin:0 auto; padding:56px 24px 96px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:24px; margin-bottom:32px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:750; font-size:15px; color:var(--brand); }
+  .brand span { width:28px; height:28px; border-radius:9px; background:var(--brand); display:grid; place-items:center; color:#fff; font-size:14px; }
+  h1 { font-size:31px; line-height:1.25; letter-spacing:-.02em; margin:18px 0 8px; }
+  .meta { color:var(--muted); font-size:14px; }
+  h2 { font-size:19px; margin:36px 0 10px; letter-spacing:-.01em; }
+  p, li { color:#2a2743; }
+  ul { padding-left:20px; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14.5px; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#eeecff; font-weight:700; }
+  tr:last-child td { border-bottom:0; }
+  .note { background:#fff; border:1px solid var(--line); border-left:4px solid var(--brand); border-radius:10px; padding:14px 16px; font-size:14.5px; }
+  code { background:#efedfa; padding:1px 5px; border-radius:5px; font-size:13.5px; }
+  .ko { border-top:1px dashed var(--line); margin-top:52px; padding-top:8px; }
+  footer { margin-top:44px; color:var(--muted); font-size:13.5px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span>◔</span>MoaTools · DocPulse</div>
+    <h1>Privacy Policy — DocPulse</h1>
+    <div class="meta">Effective 15 December 2026 · Last updated 15 December 2026 · Contact blacklabel.j@gmail.com</div>
+  </header>
+
+  <p class="note"><strong>About the API host.</strong> This build talks to the API address declared in the extension's manifest. Before publication that address is replaced with the production host (for example <code>https://docpulse-api.onrender.com</code>), and this policy applies to that host as the operator's own server.</p>
+
+  <h2>1. What is collected</h2>
+  <table>
+    <tr><th>Data</th><th>Purpose</th><th>Where it goes</th></tr>
+    <tr><td>URL and title of the document the user chooses to track</td><td>Create the tracked link and label it in the dashboard</td><td>Sent to the DocPulse API</td></tr>
+    <tr><td>Client/project label (free text the user types)</td><td>Let the sender recognise the proposal later</td><td>Sent to the DocPulse API</td></tr>
+    <tr><td>Open events: link token, timestamp, count, browser timezone reported by the page, device/OS/browser parsed from the User-Agent, referrer, per-view id</td><td>Show the sender who opened the proposal, when, from where, on what device</td><td>Sent to the DocPulse API</td></tr>
+    <tr><td>Read time (visible reading seconds, capped at 20 minutes per view)</td><td>Show how long the proposal was actually read</td><td>Sent to the DocPulse API by pages DocPulse serves</td></tr>
+    <tr><td>Plan, created links, unread badge count</td><td>Keep the popup and toolbar badge consistent on the device</td><td>Kept locally in <code>chrome.storage</code></td></tr>
+  </table>
+  <p><strong>Not collected by the extension:</strong> document contents, Google or Notion account access (no OAuth, no Drive scope), passwords, contacts, GPS location, keystrokes, browsing history outside the tab you click on, and payment card data.</p>
+
+  <h2>2. Data about the recipient of a link</h2>
+  <p>A tracked link is opened by the sender's client — a third party who has not installed DocPulse. When they open the link, the server records the event described above. That record is personal data about them under Korean PIPA and the GDPR. The sender decides to track a document, and by using DocPulse the sender confirms that they are entitled to share the document and measure its opening, and that they will not use tracking to harass, profile or make automated decisions about the recipient. Recipients can ask for an open event to be removed at blacklabel.j@gmail.com.</p>
+
+  <h2>3. Purposes and legal basis</h2>
+  <p>Data is used only to provide the tracking feature the sender asked for: creating links, showing statistics, and alerting the sender. It is not used for profiling, advertising, resale or automated decision-making.</p>
+
+  <h2>4. Storage and retention</h2>
+  <ul>
+    <li>Link records and open events live in the DocPulse API's storage. The demo deployment keeps them in memory and reseeds on restart; a production deployment keeps them until the sender deletes the link or 24 months after the last open, whichever comes first.</li>
+    <li>Plan, link list and badge count remain in the browser's extension storage until the user uninstalls the extension or clears its data.</li>
+    <li>Nothing is retained once the sender deletes a tracked link.</li>
+  </ul>
+
+  <h2>5. Sharing</h2>
+  <p>No sale, no advertising networks, no data brokers. The only recipients are the DocPulse API (operated by the provider) and the hosting provider that runs it (currently Render.com as a processor). No Google, Notion or Slack data is shared because none is accessed.</p>
+
+  <h2>6. International transfer</h2>
+  <p>The API may be hosted outside Korea (Render's regions include the EU and the US). Data listed in section 1 is transferred to that region for the purpose of running the service.</p>
+
+  <h2>7. Security</h2>
+  <p>Transport is HTTPS. The extension asks only for the minimum permissions (<code>activeTab</code>, <code>storage</code>, and the API host). Link tokens are random. A production build must add authentication before multi-user data is stored.</p>
+
+  <h2>8. Children</h2>
+  <p>DocPulse is a business tool, not directed to children, and does not knowingly collect data from children.</p>
+
+  <h2>9. Rights</h2>
+  <p>Senders and recipients can request access, correction or deletion of their tracking data at blacklabel.j@gmail.com. Because the demo build has no accounts, deletion requests are handled by the operator.</p>
+
+  <h2>10. Changes</h2>
+  <p>Material changes are published here with a new effective date and, where the extension is already installed, noted in the extension's update notes.</p>
+
+  <section class="ko" lang="ko">
+    <h2>한국어 요약</h2>
+    <p>DocPulse는 문서 링크를 추적 링크로 바꾸고, 그 링크가 열린 시각·횟수·기기·지역·읽은 시간을 발신자에게 알려주는 크롬 확장과 API입니다. 확장은 <strong>문서 내용이 아니라 탭의 주소와 제목</strong>만 읽고, 사용자가 고른 문서의 주소·제목·클라이언트 라벨과 열람 기록을 자체 API로 보냅니다. 구글·노션 계정 접근(OAuth)이나 드라이브 권한은 요청하지 않습니다. 추적 링크를 여는 사람은 발신자의 고객, 즉 제3자이므로 그 열람 기록도 개인정보에 해당하며, 발신자는 공유 권한이 있는 문서만 추적해야 합니다. 열람 기록 삭제 요청은 blacklabel.j@gmail.com 으로 받습니다.</p>
+  </section>
+
+  <footer>© 2026 MoaTools · DocPulse is not affiliated with Google or Notion.</footer>
+</main>
+</body>
+</html>

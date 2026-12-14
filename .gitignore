@@ -1,0 +1,9 @@
+# Build artefacts and local caches — the source of truth is the source folders.
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+# dist/ is rebuilt by tools/build_dist.py (Chrome Web Store upload artefact)
+dist/
+# previews/ are internal review screenshots (~3.4 MB); not part of the deployed app
+previews/

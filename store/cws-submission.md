@@ -1,0 +1,119 @@
+# Chrome Web Store 제출 문구 — DocPulse
+
+Developer dashboard fields for `dist/docpulse-store.zip`. English is what the dashboard takes; the Korean lines are for review.
+
+| Field | Value |
+|---|---|
+| Upload | `dist/docpulse-store.zip` (12 files · 73 KB) |
+| Name | DocPulse — Proposal Open Tracker |
+| Version | 1.0.0 |
+| Publisher | MoaTools (non-trader) |
+| Language | English |
+| Category | Productivity → Workflow & Planning (or "Tools") |
+| Contact email | blacklabel.j@gmail.com |
+| Privacy policy URL | hosted `store/privacy-policy.html` |
+
+> ⚠️ **Before uploading** the API must be live and the zip rebuilt against it:
+> `python3 tools/point_at_api.py https://<your-service>.onrender.com --rebuild`
+> That rewrites `const API` in `popup.js`/`background.js` and replaces the `127.0.0.1` / `localhost` host permissions. A store build that still asks for `http://127.0.0.1/*` will be rejected or flagged.
+
+---
+
+## 1. Single purpose
+
+> DocPulse wraps a document link (Google Docs, Notion, PDF) in a tracked link and reports to the sender when, how often and from where that link was opened.
+
+**KO**
+> DocPulse는 문서 링크(구글 문서·노션·PDF)를 추적 링크로 감싸고, 받는 사람이 언제·몇 번·어디서 열었는지 발신자에게 알려주는 확장 프로그램입니다.
+
+## 2. Permission justifications
+
+### `activeTab`
+> Reads the URL and title of the tab the user was on when they clicked the DocPulse icon, so the popup can name the document and prefill the client label. It reads nothing else from the page — not the document body — and only after a click.
+
+### `storage`
+> Keeps the user's plan (Free/Pro), the tracked links they created, and the unread-opens badge count on the device, so the popup and the toolbar badge show the same state after it is closed and reopened.
+
+### Host permission `https://<api-host>/*`
+> The extension calls its own tracking API: create a tracked link (`POST /api/links`), read open statistics (`GET /api/stats`), and receive live opens (`GET /api/stream`). No other origin is contacted, and no Google/Notion API or OAuth scope is requested.
+
+### Remote code
+> None. All scripts ship inside the package; there is no `eval`, no CDN, no remotely fetched JavaScript.
+
+## 3. Data disclosures (Privacy practices tab)
+
+Unlike a purely local extension, DocPulse **does** send data to its own server. Declare:
+
+| Category | Declared | Why |
+|---|---|---|
+| Web history | **Yes** | The URL and title of the document the user chooses to track are sent to the API so the link can be created. |
+| User activity | **Yes** | Who opened a tracked link, when, how many times, device/OS/browser from the User-Agent, referrer, approximate region from the browser timezone, and read time on pages DocPulse serves. |
+| Personally identifiable information | **No** (no names, emails or accounts are collected by the extension itself; the "client label" is free text the user types) | |
+| Authentication information | **No** — no OAuth, no passwords, no Google account access | |
+| Website content | **No** — the extension never reads document content | |
+| Health / financial / payment / location (GPS) / personal communications | **No** | |
+
+Certifications: not sold to third parties · used only for the single purpose · not used for creditworthiness.
+
+**Recipient data caveat (must be handled in the privacy policy and in the listing):** a tracked link is opened by the sender's *client*, so the server records events about a third party (their device, city, timezone, reading time). The policy says so explicitly and tells the sender to only track documents they are entitled to share. Korean PIPA and GDPR both treat this as personal data of the recipient.
+
+## 4. Listing copy (English)
+
+**Name** `DocPulse — Proposal Open Tracker` (31 chars)
+
+**Summary (132 max, same as manifest)**
+> Turn a Doc, Notion page or PDF into a tracked proposal link. See who opened it, when and for how long — with an instant alert.
+
+**Detailed description**
+
+```
+Know the moment your proposal gets opened.
+
+DocPulse turns a Google Doc, Notion page or PDF link into a tracked link you can paste into your reply. When your client opens it, you see it in the popup and the dashboard — who, when, from where, on what device, and how long they read.
+
+■ How it works
+1. Open the document you want to send.
+2. Click the DocPulse icon: it names the document and prefills a client label.
+3. Copy the tracked link (dpulse.link/acme-corp-96cb) and send it instead of the raw doc URL.
+4. Opens appear in the popup and on the dashboard as they happen.
+
+■ What you get
+· Opens, timestamps, device, city and referrer for every view
+· Open rate, time to first open, average read time
+· A live feed of opens while the popup is open
+· A clean read-only page for your client — no login, no "request access", no DocPulse branding on Pro
+· Your links and plan stay on your device; no account to create
+
+■ Free and Pro
+Free tracks 3 links. Pro removes the limit and adds read time per open, Slack/email alerts and per-view history.
+
+■ What DocPulse does not do
+· It never reads the contents of your document — only the tab's URL and title.
+· It does not ask for Google or Notion OAuth, or any access to your Drive.
+· It does not re-host your document; Google's own sharing rules still apply.
+
+■ Permissions
+activeTab (identify the tab you clicked), storage (your plan and links), and access to the DocPulse API host only.
+
+Questions: blacklabel.j@gmail.com
+```
+
+**Screenshots** (`store/assets/`, 1280×800)
+1. `screenshot-1-1280x800.png` — one click turns a document into a tracked link
+2. `screenshot-2-1280x800.png` — the dashboard: who opened, when, from where
+3. `screenshot-3-1280x800.png` — what the client sees
+
+**Small promo tile** `promo-small-440x280.png`
+
+## 5. 준비 상태 (사실대로)
+
+| 항목 | 상태 |
+|---|---|
+| ZIP | ✅ `dist/docpulse-store.zip`, 실제 크롬 로드·서비스워커 등록·팝업 부팅·콘솔 오류 0 |
+| 스크린샷·타일 | ✅ 1280×800 3장, 440×280 1장 |
+| API 주소 | ⚠️ 아직 `http://127.0.0.1:8787` — Render 배포 후 `tools/point_at_api.py`로 교체 필요 |
+| 결제(Stripe) | ❌ 없음 — 팝업의 "Start 7-day trial"/업그레이드는 "checkout is not connected" 안내만 뜸 |
+| 계정·라이선스 | ❌ 없음 — 워크스페이스 1개, `chrome.storage`에 링크 보관 |
+| 서버 영속성 | ❌ 메모리 저장(재시작 시 시드 24건으로 초기화) |
+| 실제 알림 발송 | ❌ 이메일·Slack 어댑터 미구현(파이프라인만 존재) |
+| 개인정보처리방침 | 초안 작성됨(`store/privacy-policy.en.md`) — 수신자(제3자) 열람 기록 조항 포함 |

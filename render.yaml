@@ -1,0 +1,31 @@
+# render.yaml — Render Blueprint for the DocPulse demo backend
+# (landing page + dashboard + tracked links + API, all in web/server.py).
+#
+# How to deploy: push this folder to a GitHub repo, then on render.com
+# "New → Blueprint" and pick that repo. Render reads this file and
+# provisions one free Python web service.
+#
+# Free plan reality (Render pricing/docs, checked 2026-12-15):
+#   · 750 instance-hours per workspace per month
+#   · sleeps after 15 min with no traffic, ~30-60 s cold start
+#   · 512 MB RAM / 0.1 CPU, one instance, ephemeral disk
+#   · custom domain + managed TLS included (2 domains on the Hobby plan)
+# State lives in memory, so a sleep/restart reseeds the demo data —
+# same behaviour as restarting the local server.
+
+services:
+  - type: web
+    name: docpulse
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 web/server.py
+    healthCheckPath: /api/stats
+    envVars:
+      - key: DOCPULSE_HOST
+        value: 0.0.0.0
+      - key: PYTHON_VERSION
+        value: "3.12.6"

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · DocPulse</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="app-body">
+
+<div class="app">
+
+  <!-- ------------------------------------------------------------ sidebar -->
+  <aside class="side">
+    <a class="side-brand" href="/">
+      <img src="/assets/icon-mark.png" width="26" height="26" alt="">
+      <span>DocPulse</span>
+    </a>
+
+    <button class="ws" id="wsBtn" type="button">
+      <span class="ws-avatar">NS</span>
+      <span class="ws-txt">
+        <b>Northbeam Studio</b>
+        <span>Workspace</span>
+      </span>
+      <span class="ws-plan">PRO</span>
+    </button>
+
+    <nav class="nav" aria-label="Main">
+      <a class="nav-item on" href="/app">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.4" y="2.4" width="6.4" height="6.4" rx="1.8"/><rect x="11.2" y="2.4" width="6.4" height="6.4" rx="1.8"/><rect x="2.4" y="11.2" width="6.4" height="6.4" rx="1.8"/><rect x="11.2" y="11.2" width="6.4" height="6.4" rx="1.8"/></svg>
+        Overview
+      </a>
+      <a class="nav-item" href="#proposals">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11.6 2.2H5.4A1.6 1.6 0 0 0 3.8 3.8v12.4a1.6 1.6 0 0 0 1.6 1.6h8.4a1.6 1.6 0 0 0 1.6-1.6V6.4z"/><path d="M11.4 2.4v4.2h4.2M7 11h6M7 14h4"/></svg>
+        Proposals <span class="nav-count" id="navProposals">24</span>
+      </a>
+      <a class="nav-item" href="#clients">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3.2"/><path d="M3.6 17c.6-3.2 3.2-5 6.4-5s5.8 1.8 6.4 5"/></svg>
+        Clients <span class="nav-count" id="navClients">18</span>
+      </a>
+      <a class="nav-item" href="#activity">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.6 10h3l2-4.6 3 9.2 2.2-5.6 1.4 2H17.4"/></svg>
+        Activity
+      </a>
+      <a class="nav-item" href="#settings">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.2v2M10 15.8v2M3.6 10h-2M18.4 10h-2M5.5 5.5 4.1 4.1M15.9 15.9l-1.4-1.4M14.5 5.5l1.4-1.4M5.5 14.5l-1.4 1.4"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <div class="side-sub">Workspace</div>
+    <a class="nav-item small" href="#alert-channels">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15.4 7.2a5.4 5.4 0 1 0-10.8 0c0 4-1.6 5.4-1.6 5.4h14s-1.6-1.4-1.6-5.4Z"/><path d="M8.2 16a2 2 0 0 0 3.6 0"/></svg>
+      Alert channels
+      <span class="nav-count on">on</span>
+    </a>
+    <a class="nav-item small" href="#plan">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.2" y="4.6" width="15.6" height="10.8" rx="2"/><path d="M2.4 8.6h15.2"/></svg>
+      Plan &amp; billing
+    </a>
+
+    <div class="side-spacer"></div>
+
+    <div class="livecard" id="livecard">
+      <div class="livecard-top"><span class="dot-live"></span><b>Live</b><span class="livecard-n" id="liveNow">1</span></div>
+      <p id="liveText">Acme Corp is reading Q1 Brand Refresh</p>
+    </div>
+
+    <div class="side-user">
+      <span class="avatar">JN</span>
+      <div class="side-user-txt"><b>Alex Rivera</b><span>Pro · renews Jan 8</span></div>
+      <button class="side-gear" type="button" aria-label="Account settings">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="4" cy="10" r="1.1"/><circle cx="10" cy="10" r="1.1"/><circle cx="16" cy="10" r="1.1"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ---------------------------------------------------------------- main -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-l">
+        <h1>Overview</h1>
+        <p>Every proposal you sent, and what the client did with it.</p>
+      </div>
+      <div class="topbar-r">
+        <label class="search">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7.2" cy="7.2" r="4.6"/><path d="m10.8 10.8 3 3"/></svg>
+          <input id="search" type="search" placeholder="Search clients" autocomplete="off">
+        </label>
+        <div class="range" role="group" aria-label="Date range" id="range">
+          <button type="button" data-days="7">7d</button>
+          <button type="button" data-days="14" class="on">14d</button>
+          <button type="button" data-days="30">30d</button>
+        </div>
+        <button class="btn primary sm" id="newLinkBtn" type="button">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+          New tracked link
+        </button>
+      </div>
+    </header>
+
+    <div class="scroll">
+      <section class="kpis" aria-label="Key numbers">
+        <article class="kpi card">
+          <div class="kpi-top"><span class="kpi-label">Proposal opens</span><span class="kpi-trend up" id="kpiOpensTrend">+0 this week</span></div>
+          <div class="kpi-val tnum" id="kpiOpens">–</div>
+          <div class="kpi-foot"><span id="kpiOpensSub">across all links</span><span class="kpi-spark" id="kpiSpark"></span></div>
+        </article>
+        <article class="kpi card">
+          <div class="kpi-top"><span class="kpi-label">Open rate</span><span class="kpi-hint">Proposals opened at least once</span></div>
+          <div class="kpi-val tnum" id="kpiRate">–</div>
+          <div class="kpi-foot"><span id="kpiRateSub">–</span>
+            <span class="kpi-bar"><i id="kpiRateBar" style="width:0%"></i></span>
+          </div>
+        </article>
+        <article class="kpi card">
+          <div class="kpi-top"><span class="kpi-label">Time to first open</span><span class="kpi-hint">median, from send</span></div>
+          <div class="kpi-val tnum" id="kpiTtf">–</div>
+          <div class="kpi-foot"><span id="kpiTtfSub">–</span></div>
+        </article>
+        <article class="kpi card">
+          <div class="kpi-top"><span class="kpi-label">Avg read time</span><span class="kpi-pro">PRO</span></div>
+          <div class="kpi-val tnum" id="kpiRead">–</div>
+          <div class="kpi-foot"><span id="kpiReadSub">–</span><span class="kpi-bars" id="kpiBars"></span></div>
+        </article>
+      </section>
+
+      <div class="grid">
+        <div class="col">
+          <section class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Opens over time</h2>
+                <p id="chartSub">Last 14 days · all proposals</p>
+              </div>
+              <div class="legend"><span></span>opens</div>
+            </div>
+            <div class="chart" id="chart"></div>
+          </section>
+
+          <section class="card table-card" id="proposals">
+            <div class="card-head">
+              <div>
+                <h2>Proposals</h2>
+                <p id="tableSub">24 links · sorted by last activity</p>
+              </div>
+              <div class="head-actions">
+                <span class="mini-legend"><i class="sw live"></i>reading</span>
+                <span class="mini-legend"><i class="sw none"></i>not opened</span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="ptable">
+                <thead>
+                  <tr>
+                    <th>Client / document</th>
+                    <th class="num">Opens</th>
+                    <th>Last open</th>
+                    <th>Device</th>
+                    <th>Region</th>
+                    <th class="num">Read</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="col side-col">
+          <section class="card feed-card" id="activity">
+            <div class="card-head">
+              <div class="feed-title"><span class="dot-live"></span><h2>Live activity</h2></div>
+              <span class="feed-live">LIVE</span>
+            </div>
+            <ul class="feed" id="feed"></ul>
+            <div class="feed-foot">
+              <button class="demo-btn" id="simulate" type="button">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6.4 2.2h3.2M7 2.2v4.1L3.9 12a1.4 1.4 0 0 0 1.2 2.1h5.8a1.4 1.4 0 0 0 1.2-2.1L9 6.3V2.2"/><path d="M5.4 9.4h5.2"/></svg>
+                Simulate a client open
+              </button>
+              <span class="demo-tag">demo</span>
+            </div>
+          </section>
+
+          <section class="card channels" id="alert-channels">
+            <div class="card-head">
+              <div><h2>Alert channels</h2><p>Where the ping lands</p></div>
+              <a class="card-link" href="#settings">Manage</a>
+            </div>
+            <ul class="chlist">
+              <li><span class="ch-ico mail">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3.6" width="14" height="10.8" rx="2"/><path d="m2.8 4.8 6.2 4.4 6.2-4.4"/></svg>
+                </span><div><b>Email</b><span>alex@northbeam.co</span></div><i class="tick">✓</i></li>
+              <li><span class="ch-ico slack">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="6" height="6" rx="1.4"/><rect x="10" y="2" width="6" height="6" rx="1.4"/><rect x="2" y="10" width="6" height="6" rx="1.4"/><rect x="10" y="10" width="6" height="6" rx="1.4"/></svg>
+                </span><div><b>Slack</b><span>#new-business</span></div><i class="tick">✓</i></li>
+              <li><span class="ch-ico app">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M14 13.5a6.6 6.6 0 1 0-2.4 1.8L16 16l-.8-2.5Z"/></svg>
+                </span><div><b>In-app</b><span>This dashboard</span></div><i class="tick">✓</i></li>
+            </ul>
+          </section>
+
+          <section class="card places">
+            <div class="card-head"><div><h2>Where they open</h2><p>By region, all time</p></div></div>
+            <ul class="plist" id="places"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ------------------------------------------------------------- drawer -->
+<div class="drawer-veil" id="veil" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <div class="drawer-title">
+      <span class="drawer-ico" id="drawerIco">G</span>
+      <div>
+        <h3 id="drawerTitle">Acme Corp</h3>
+        <p id="drawerDoc">Q1 Brand Refresh — Proposal</p>
+      </div>
+    </div>
+    <button class="drawer-x" id="drawerX" type="button" aria-label="Close">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m3 3 8 8M11 3l-8 8"/></svg>
+    </button>
+  </div>
+  <div class="drawer-stats" id="drawerStats"></div>
+  <div class="drawer-link">
+    <code id="drawerUrl">dpulse.link/…</code>
+    <button class="btn sm" id="drawerCopy" type="button">Copy</button>
+  </div>
+  <div class="drawer-sub">Every open</div>
+  <ul class="timeline" id="timeline"></ul>
+  <div class="drawer-foot">
+    <button class="btn sm" type="button" id="drawerNudge">Send a nudge</button>
+    <button class="btn sm ghost" type="button" id="drawerMore">More</button>
+  </div>
+</aside>
+
+<!-- -------------------------------------------------------------- modal -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="drawer-x" id="modalX" type="button" aria-label="Close">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m3 3 8 8M11 3l-8 8"/></svg>
+    </button>
+    <span class="eyebrow">New tracked link</span>
+    <h3 id="modalTitle">Turn a document into a link that reports back</h3>
+    <p class="modal-sub">Paste the Google Doc, Notion page or PDF you're sending. The client sees the
+      document — you see when it opens.</p>
+    <label class="f"><span>Document link</span>
+      <input id="mUrl" type="url" placeholder="https://docs.google.com/document/d/…" spellcheck="false"></label>
+    <label class="f"><span>Client or project</span>
+      <input id="mClient" type="text" placeholder="Acme Corp — Q1 Proposal"></label>
+    <div class="modal-row">
+      <label class="toggle"><input type="checkbox" id="mAlert" checked><span class="trk"><i></i></span>Alert me on every open</label>
+    </div>
+    <button class="btn primary" id="mCreate" type="button">Create tracked link</button>
+    <div class="modal-out" id="mOut" hidden>
+      <code id="mLink">dpulse.link/…</code>
+      <button class="btn sm" id="mCopy" type="button">Copy</button>
+    </div>
+    <p class="fine">Demo build · links are served by the local demo server.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span class="toast-ico"></span><div><b id="toastT">…</b><span id="toastS"></span></div></div>
+
+<script src="/assets/app.js"></script>
+</body>
+</html>

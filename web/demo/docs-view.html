@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Acme Corp — Q1 Proposal - Google Docs</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    color: #202124;
+    background: #F8F9FA;
+    display: flex; flex-direction: column;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; }
+
+  /* ---------------------------------------------------------- title bar */
+  .bar { background: #fff; padding: 6px 10px 0; border-bottom: 1px solid #EDEFF3; }
+  .bar-top { display: flex; align-items: center; gap: 10px; height: 32px; }
+  .docs-logo { display: flex; align-items: center; gap: 6px; padding-right: 6px; }
+  .docs-logo .glyph {
+    width: 26px; height: 26px; border-radius: 6px; background: #fff;
+    display: grid; place-items: center;
+  }
+  .docs-logo .word { font-size: 19px; color: #5F6368; letter-spacing: -.4px; font-family: Arial; }
+  .menus { display: flex; gap: 2px; font-size: 12.5px; color: #3C4043; }
+  .menus span { padding: 3px 8px; border-radius: 4px; }
+  .menus span:hover { background: #F1F3F4; }
+
+  .doc-name {
+    display: flex; align-items: center; gap: 7px;
+    margin: 0 auto;
+    font-size: 14.5px; color: #202124;
+    padding: 3px 8px; border-radius: 4px;
+  }
+  .doc-name .star { color: #5F6368; font-size: 13px; }
+  .doc-name .folder { color: #5F6368; }
+
+  .bar-right { display: flex; align-items: center; gap: 6px; }
+  .bar-right .icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #5F6368; }
+  .bar-right .icon:hover { background: #F1F3F4; }
+  .share {
+    height: 30px; padding: 0 14px; border-radius: 99px;
+    background: #C2E7FF; color: #001D35; font-size: 12.5px; font-weight: 600;
+    display: grid; place-items: center; margin-left: 4px;
+  }
+  .avatar {
+    width: 27px; height: 27px; border-radius: 50%; margin-left: 2px;
+    background: linear-gradient(140deg, #5B5BD6, #8A6BF0);
+    color: #fff; font-size: 11px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+
+  /* ------------------------------------------------------------- toolbar */
+  .tools { display: flex; align-items: center; gap: 2px; height: 38px; padding: 0 4px; }
+  .tools .sep { width: 1px; height: 18px; background: #E0E2E7; margin: 0 6px; }
+  .tools .tb { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 4px; color: #444746; }
+  .tools .tb:hover { background: #F1F3F4; }
+  .tools .tb small { font-size: 10px; }
+  .tools .zoom { display: flex; align-items: center; gap: 3px; font-size: 12px; color: #444746; padding: 0 6px; }
+  .tools .sel {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 12px; color: #202124;
+    padding: 3px 6px; border-radius: 4px;
+  }
+  .tools .sel:hover { background: #F1F3F4; }
+  .tools .sel .caret { color: #5F6368; font-size: 8px; }
+
+  /* -------------------------------------------------------------- canvas */
+  .canvas { flex: 1; overflow: hidden; background: #F8F9FA; padding: 22px 0 0; }
+  .page {
+    width: 720px;
+    margin: 0 0 0 30px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(60, 64, 67, .12), 0 4px 12px rgba(60, 64, 67, .06);
+    padding: 70px 78px 86px;
+    min-height: 560px;
+    position: relative;
+  }
+  /* the blue insertion caret, sitting where a person left it */
+  .caret {
+    position: absolute; left: 298px; top: 372px;
+    width: 1.6px; height: 15px; background: #1A73E8;
+    animation: blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+
+  h1.t { font-size: 23px; font-weight: 700; margin: 0 0 6px; letter-spacing: -.2px; color: #1F1F1F; }
+  .meta { font-size: 10.5pt; color: #5F6368; margin: 0 0 14px; }
+  .rule { height: 1px; background: #DADCE0; margin: 12px 0 18px; }
+  h2.t { font-size: 13.5pt; font-weight: 700; margin: 20px 0 6px; color: #1F1F1F; }
+  p.t { font-size: 10.5pt; line-height: 1.62; margin: 0 0 10px; color: #1F1F1F; }
+  ul.t { margin: 4px 0 10px; padding-left: 22px; }
+  ul.t li { font-size: 10.5pt; line-height: 1.62; margin-bottom: 3px; color: #1F1F1F; }
+  ul.t li b { font-weight: 700; }
+  table.t { border-collapse: collapse; width: 100%; margin: 6px 0 12px; }
+  table.t th, table.t td {
+    border: 1px solid #DADCE0; padding: 6px 9px;
+    font-size: 10pt; text-align: left; color: #1F1F1F;
+  }
+  table.t th { background: #F8F9FA; font-weight: 700; }
+  table.t td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .sig { margin-top: 22px; font-size: 10pt; color: #5F6368; }
+  .sig b { color: #1F1F1F; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-top">
+    <div class="docs-logo">
+      <span class="glyph">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path fill="#4285F4" d="M6 2h8l6 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path fill="#A1C2FA" d="M14 2l6 6h-6z"/><path fill="#F1F3F4" d="M8.5 11h8v1.4h-8zm0 3h8v1.4h-8zm0 3h5.5v1.4H8.5z"/></svg>
+      </span>
+      <span class="word">Docs</span>
+    </div>
+    <div class="menus">
+      <span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Tools</span><span>Help</span>
+    </div>
+    <div class="doc-name">
+      <svg class="glyph" width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M6 2h8l6 6v14H6z"/><path fill="#A1C2FA" d="M14 2l6 6h-6z"/></svg>
+      Acme Corp — Q1 Proposal
+      <span class="star">☆</span>
+      <span class="folder">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="#5F6368"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </span>
+    </div>
+    <div class="bar-right">
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg></span>
+      <span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.2 9.2 0 0 1-3.3-.6L3 21l1.7-4.8A8.2 8.2 0 0 1 3.9 8a8.4 8.4 0 0 1 8.6-4.4 8.4 8.4 0 0 1 8.5 7.9z"/></svg></span>
+      <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12M8 7l4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
+      <span class="share">Share</span>
+      <span class="avatar">JN</span>
+    </div>
+  </div>
+
+  <div class="tools">
+    <span class="tb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10h4l6-5v14l-6-5H4z"/><path d="M18 9a4 4 0 0 1 0 6"/></svg></span>
+    <span class="tb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 14h4l6 5V5L8 10H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></span>
+    <span class="tb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2M7 14h10v7H7z"/></svg></span>
+    <span class="sep"></span>
+    <span class="zoom">100% <span style="font-size:8px;color:#5F6368">▾</span></span>
+    <span class="sep"></span>
+    <span class="sel">Normal text <span class="caret">▾</span></span>
+    <span class="sep"></span>
+    <span class="sel">Arial <span class="caret">▾</span></span>
+    <span class="sep"></span>
+    <span class="sel">11 <span class="caret">▾</span></span>
+    <span class="sep"></span>
+    <span class="tb" style="font-weight:700">B</span>
+    <span class="tb" style="font-style:italic">I</span>
+    <span class="tb" style="text-decoration:underline">U</span>
+    <span class="tb"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20 20 4M14 4h6v6"/></svg></span>
+    <span class="sep"></span>
+    <span class="tb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+    <span class="tb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
+    <span class="sep"></span>
+    <span class="tb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.2 4 3.2 3-2.5 4 3.5"/></svg></span>
+    <span class="tb"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 4v16M4 8h16M4 16h16"/></svg></span>
+  </div>
+</div>
+
+<div class="canvas">
+  <div class="page">
+    <span class="caret" aria-hidden="true"></span>
+
+    <h1 class="t">Acme Corp — Q1 Brand Refresh</h1>
+    <p class="meta">Proposal · Prepared for Acme Corp by Northbeam Studio · December 8, 2026</p>
+    <div class="rule"></div>
+
+    <p class="t">Thanks for the call on Friday. Here's the short version: your product has outgrown the
+      wordmark, and the packaging that ships in March is the deadline that matters. This proposal covers
+      the identity refresh, the packaging system, and the launch kit — scoped to land before the
+      March 2 production run.</p>
+
+    <h2 class="t">What we'll do</h2>
+    <ul class="t">
+      <li><b>Identity refresh</b> — refined wordmark, monogram, and a type system that holds up from a
+        12px app icon to a 3m trade-show wall.</li>
+      <li><b>Packaging system</b> — master dieline plus 11 SKUs, with print-ready artwork and a
+        one-page specification your printer can quote from.</li>
+      <li><b>Launch kit</b> — social templates, a 40-page brand book, and a 90-second motion bumper.</li>
+    </ul>
+
+    <h2 class="t">Timeline</h2>
+    <table class="t">
+      <tr><th style="width:22%">Week</th><th>Milestone</th><th style="width:26%">You get</th></tr>
+      <tr><td>1–2</td><td>Discovery, audit, positioning workshop</td><td>Findings deck</td></tr>
+      <tr><td>3–5</td><td>Wordmark &amp; type system, two directions</td><td>Live review, 2 rounds</td></tr>
+      <tr><td>6–8</td><td>Packaging master + 11 SKUs</td><td>Print-ready PDFs</td></tr>
+      <tr><td>9–10</td><td>Launch kit, brand book, handover</td><td>Source files + book</td></tr>
+    </table>
+
+    <h2 class="t">Investment</h2>
+    <table class="t">
+      <tr><th>Scope</th><th style="width:18%">Fee</th><th style="width:22%">Payment</th></tr>
+      <tr><td>Identity refresh</td><td class="num">$14,000</td><td>50% on start</td></tr>
+      <tr><td>Packaging system (12 items)</td><td class="num">$18,500</td><td>Net 15</td></tr>
+      <tr><td>Launch kit &amp; brand book</td><td class="num">$9,500</td><td>On delivery</td></tr>
+      <tr><td><b>Total</b></td><td class="num"><b>$42,000</b></td><td>Feb 27, 2027</td></tr>
+    </table>
+
+    <h2 class="t">Next steps</h2>
+    <p class="t">If this looks right, reply with a yes and I'll send the SOW and the kickoff calendar
+      invite the same day. If the packaging scope is too much for Q1, we can start with identity and add
+      SKUs in April at the same unit rate.</p>
+
+    <p class="sig"><b>Alex Rivera</b> · Northbeam Studio<br>hello@northbeam.co · +1 512 555 0142</p>
+  </div>
+</div>
+
+</body>
+</html>
