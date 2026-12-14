@@ -5,7 +5,7 @@
 
 DocPulse is a Chrome extension plus a small API. The extension turns a document link into a tracked link; the API records when that link is opened and reports it back to the sender. This policy covers both.
 
-> **Note on the API host.** This build talks to the API address declared in the extension's manifest. Before publication that address is replaced with the production host (for example `https://docpulse-api.onrender.com`), and this policy applies to that host as the operator's own server.
+> **Note on the API host.** This build talks to `https://docpulse-usom.onrender.com` (declared in the extension's manifest), and this policy applies to that host as the operator's own server. The host may change if the service moves; the manifest of the published build always names the host in use.
 
 ## 1. What is collected
 

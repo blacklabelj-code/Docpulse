@@ -109,9 +109,9 @@ Questions: blacklabel.j@gmail.com
 
 | 항목 | 상태 |
 |---|---|
-| ZIP | ✅ `dist/docpulse-store.zip`, 실제 크롬 로드·서비스워커 등록·팝업 부팅·콘솔 오류 0 |
+| ZIP | ✅ `dist/docpulse-store.zip` 12파일, `host_permissions` = `https://docpulse-usom.onrender.com/*` (2026-12-15 라이브 API로 교체 후 재빌드). 교체 전 빌드에서 실제 크롬 로드·서비스워커 등록·팝업 부팅·콘솔 오류 0을 확인했고, 교체 후 빌드는 정적 검사(매니페스트 MV3·host_permissions·API 상수) 통과 — 크롬 로드 재검수는 Chromium 시스템 라이브러리가 있는 환경에서 한 번 더 돌려야 함 |
 | 스크린샷·타일 | ✅ 1280×800 3장, 440×280 1장 |
-| API 주소 | ⚠️ 아직 `http://127.0.0.1:8787` — Render 배포 후 `tools/point_at_api.py`로 교체 필요 |
+| API 주소 | ✅ `https://docpulse-usom.onrender.com` (Render 무료 웹서비스 `docpulse`, 2026-12-15 배포). `/`, `/app`, `/api/stats` 200 확인, 15분 무접속 시 슬립·첫 요청 50초 지연 |
 | 결제(Stripe) | ❌ 없음 — 팝업의 "Start 7-day trial"/업그레이드는 "checkout is not connected" 안내만 뜸 |
 | 계정·라이선스 | ❌ 없음 — 워크스페이스 1개, `chrome.storage`에 링크 보관 |
 | 서버 영속성 | ❌ 메모리 저장(재시작 시 시드 24건으로 초기화) |

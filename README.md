@@ -72,9 +72,9 @@ python3 web/server.py            # http://127.0.0.1:8787
 5. Open the link in an incognito window (`/r/<token>?local=1` for the local demo document) and
    watch the popup alert arrive while it is open.
 
-The extension talks to `127.0.0.1:8787` by default (declared in `host_permissions`), which is
-where the demo server lives. Point it at a hosted API by changing `API` in `popup.js` /
-`background.js` and the matching `host_permissions` entry.
+The extension talks to the deployed API (`https://docpulse-usom.onrender.com`) — that host is
+the single `host_permissions` entry. `python3 tools/point_at_api.py --reset` puts it back on
+the local demo server at `127.0.0.1:8787` for offline work.
 
 ## Store package
 
@@ -86,11 +86,11 @@ python3 tools/point_at_api.py https://api.example.com --rebuild   # repoint + re
 python3 tools/point_at_api.py --show            # what the package currently points at
 ```
 
-The zip is built from the source tree as-is, so it still points at `http://127.0.0.1:8787`
-for local runs. **Before uploading**, run `point_at_api.py` with the deployed Render URL:
-it rewrites `const API` in `popup.js` and `background.js` and replaces the local
-`host_permissions` entries with the real origin, then rebuilds the zip. `--reset` puts the
-local demo API back.
+The zip is built from the source tree, so it carries whatever host the source points at —
+right now the live Render service. It was repointed with
+`point_at_api.py https://docpulse-usom.onrender.com --rebuild`, which rewrote `const API` in
+`popup.js` and `background.js` and replaced the local `host_permissions` entries with that
+origin. `--reset` puts the local demo API back for offline testing.
 
 Store copy, permission justifications and the data-disclosure table are in
 `store/cws-submission.md`; the policy is `store/privacy-policy.html` (paste its hosted URL
