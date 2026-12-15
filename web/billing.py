@@ -534,6 +534,11 @@ def sign_paddle(raw, secret, ts=None):
 
 PADDLE_API = os.environ.get("PADDLE_API_BASE") or "https://api.paddle.com"
 CREEM_API = os.environ.get("CREEM_API_BASE") or "https://api.creem.io"
+# Providers sit behind Cloudflare, which answers the bare "Python-urllib/3.x"
+# signature with 403 error 1010 (measured 2026-12-15 against test-api.creem.io).
+# urllib sends no User-Agent unless we set one, so every server-to-server call
+# names this product instead.
+HTTP_UA = "DocPulse/1.0 (+https://getdocpulse.com)"
 # Where Creem sends the customer after paying. The dashboard reads ?upgraded=1 and
 # re-reads /api/license, which the webhook has already flipped to Pro.
 CREEM_SUCCESS_URL = os.environ.get("CREEM_SUCCESS_URL") or "https://getdocpulse.com/app?upgraded=1"
@@ -554,7 +559,8 @@ def _creem_checkout(api_key, product_id, workspace, period):
     }).encode()
     req = urllib.request.Request(
         CREEM_API.rstrip("/") + "/v1/checkouts", data=body, method="POST",
-        headers={"x-api-key": api_key, "Content-Type": "application/json"})
+        headers={"x-api-key": api_key, "Content-Type": "application/json",
+                 "Accept": "application/json", "User-Agent": HTTP_UA})
     try:
         with urllib.request.urlopen(req, timeout=8) as r:
             data = json.loads(r.read().decode())
@@ -602,7 +608,8 @@ def checkout_url(workspace, period="monthly"):
         req = urllib.request.Request(
             PADDLE_API.rstrip("/") + "/transactions", data=body, method="POST",
             headers={"Authorization": "Bearer " + key, "Content-Type": "application/json",
-                     "Paddle-Version": "1"})
+                     "Paddle-Version": "1", "Accept": "application/json",
+                     "User-Agent": HTTP_UA})
         try:
             with urllib.request.urlopen(req, timeout=8) as r:
                 data = json.loads(r.read().decode())
