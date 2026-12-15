@@ -114,6 +114,18 @@ runtime Python, build `pip install -r requirements.txt`, start `python3 web/serv
 health check `/api/stats`, region Oregon, `DOCPULSE_HOST=0.0.0.0`. Free instances sleep
 after 15 minutes without traffic, so the first request can take ~50 s.
 
+**Auto-deploy is OFF on this service — a `git push` does not update the site.** Render's
+Deploys list shows every deploy up to now as `Trigger: Manual` (the `autoDeployTrigger: commit`
+line in `render.yaml` only applies to services created from the Blueprint; the existing service
+was created before it). After a push, open the service → **Manual Deploy → Deploy latest commit**,
+then confirm the new build is live: `GET /api/health` gains `workspaces`, `subscriptions` and
+`checkoutReady`, and `uptimeSec` drops to a few seconds.
+
+Deploy record: `73619e1` (Creem billing + `/terms`·`/privacy`·`/refunds` on the product domain)
+went live 2026-12-15 15:02 KST, deploy `dep-dcgdfj3l550s73eoaadg`, build 33.8 s. Confirmed
+`200` on `/`, `/app`, `/api/health`, `/api/config`, `/terms`, `/privacy`, `/refunds`,
+`/r/acme-corp-7396`, `/api/stats`, `/api/stream`.
+
 Hosted deploy is prepared: `web/server.py` reads `$PORT` and `DOCPULSE_HOST`
 (default `127.0.0.1`, so local runs are unchanged), and `render.yaml` deploys the
 whole thing as one free Render web service (`python3 web/server.py`).
