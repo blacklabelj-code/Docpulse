@@ -447,20 +447,22 @@
 
   function renderPlan(cfg) {
     const summary = (cfg && cfg.workspace) || {};
-    const plan = (state.stats && state.stats.plan) || summary.plan || "pro";
+    const plan = summary.plan || (state.stats && state.stats.plan) || "pro";
     const pro = plan !== "free";
-    state.plan = plan;
+    const showcase = plan === "showcase";   // the public demo: unlocked, never billed
+    state.plan = pro ? "pro" : "free";
     const price = (cfg && cfg.price) || { monthly: 19 };
 
-    $("#wsPlan").textContent = pro ? "PRO" : "FREE";
+    const chip = showcase ? "DEMO" : pro ? "PRO" : "FREE";
+    $("#wsPlan").textContent = chip;
     $("#wsPlan").classList.toggle("free", !pro);
-    $("#planChip").textContent = pro ? "PRO" : "FREE";
+    $("#planChip").textContent = chip;
 
     const used = state.stats && state.stats.limits ? state.stats.limits.used : null;
     const limit = state.stats && state.stats.limits ? state.stats.limits.links : null;
-    $("#planSub").textContent = pro
-      ? "Unlimited tracked links"
-      : `${used} of ${limit} free links used`;
+    $("#planSub").textContent = showcase
+      ? "Demo workspace · everything unlocked"
+      : pro ? "Unlimited tracked links" : `${used} of ${limit} free links used`;
 
     const feats = [
       [pro ? "Unlimited tracked links" : `${limit} tracked links`, true],

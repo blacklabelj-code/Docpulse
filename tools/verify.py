@@ -377,7 +377,7 @@ def dashboard_checks(page):
     check("regions are listed", page.locator("#places li").count() >= 3,
           f'{page.locator("#places li").count()} regions')
     check("the plan card shows what the current plan includes",
-          page.locator("#planFeats li").count() == 5 and page.locator("#planChip").inner_text() == "PRO",
+          page.locator("#planFeats li").count() == 5 and page.locator("#planChip").inner_text() == "DEMO",
           f'{page.locator("#planFeats li").count()} features · {page.locator("#planChip").inner_text()}')
     check("alert channels render with their live state", page.locator("#chlist li").count() == 4,
           f'{page.locator("#chlist li").count()} channels')
