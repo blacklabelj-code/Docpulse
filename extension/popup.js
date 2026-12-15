@@ -69,7 +69,15 @@
     toastQueue: [],
     toastTimer: null,
     online: false,
+    ws: null,          // workspace id — what a license is activated on
+    key: null,         // license key, when this browser holds one
+    checkout: null,    // {ready, ...} from /api/config
   };
+
+  function newWorkspace() {
+    const rnd = () => Math.random().toString(16).slice(2, 8);
+    return "ws_" + rnd() + rnd();
+  }
 
   const store = {
     async get() {
@@ -84,12 +92,23 @@
   };
 
   async function api(path, opts = {}) {
-    const res = await fetch(API_BASE + path, {
-      headers: { "Content-Type": "application/json" },
-      ...opts,
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return res.json();
+    const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    // the workspace (and the license, if this browser holds one) go with every
+    // call: that is how the server knows which plan to apply and which links
+    // belong to you. Outside the extension (the demo bench) no workspace is sent,
+    // so the bench keeps running against the public demo workspace.
+    if (IS_EXT && state.ws) headers["X-DocPulse-Workspace"] = state.ws;
+    if (state.key) headers["X-DocPulse-License"] = state.key;
+    const res = await fetch(API_BASE + path, { ...opts, headers });
+    let data = null;
+    try { data = await res.json(); } catch { /* empty body */ }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || "HTTP " + res.status);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
   }
 
   async function activeTab() {
@@ -336,6 +355,12 @@
       state.online = true;
       return data.link;
     } catch (err) {
+      if (err && err.status === 402 && err.data && err.data.error === "free_limit_reached") {
+        state.online = true;
+        toast("Free plan is full", "3 live links. Upgrade or archive one to send more.", "error");
+        openSheet();
+        return null;
+      }
       state.online = false;
       toast("Couldn't create the link", "Is the DocPulse demo server running on :8787?", "error");
       renderActivity();
@@ -362,8 +387,9 @@
   function connect() {
     if (state.sse) { state.sse.close(); state.sse = null; }
     if (typeof EventSource === "undefined") return startPolling();
+    const feed = abs("/api/stream") + (IS_EXT && state.ws ? "?ws=" + encodeURIComponent(state.ws) : "");
     let es;
-    try { es = new EventSource(abs("/api/stream")); } catch { return startPolling(); }
+    try { es = new EventSource(feed); } catch { return startPolling(); }
     state.sse = es;
     es.onopen = () => { state.online = true; renderActivity(); };
     es.onerror = () => {
@@ -409,12 +435,82 @@
     renderAll();
   }
 
+  /* --------------------------------------------------------------- billing */
+
+  async function startCheckout(period) {
+    try {
+      const data = await api("/api/checkout", {
+        method: "POST",
+        body: JSON.stringify({ period: period || "monthly" }),
+      });
+      if (data && data.url) {
+        if (IS_EXT && chrome.tabs && chrome.tabs.create) chrome.tabs.create({ url: data.url });
+        else window.open(data.url, "_blank", "noopener");
+        closeSheet();
+        return;
+      }
+    } catch (err) {
+      const why = (err && err.data && err.data.message) ||
+        "Checkout is not connected yet.";
+      toast("Checkout isn't open yet", why, "error");
+      openKeyRow();
+      return;
+    }
+    openKeyRow();
+  }
+
+  function openKeyRow() {
+    openSheet();
+    $("#keyRow").hidden = false;
+    setTimeout(() => $("#keyInput").focus(), 60);
+  }
+
+  async function activateKey() {
+    const key = ($("#keyInput").value || "").trim().toUpperCase();
+    if (!key) { $("#keyInput").focus(); return; }
+    const btn = $("#keyApply");
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    try {
+      if (!state.ws) {
+        state.ws = newWorkspace();
+        await store.set({ ws: state.ws });
+      }
+      const data = await api("/api/license/activate", {
+        method: "POST",
+        body: JSON.stringify({ key, workspace: state.ws }),
+      });
+      state.key = key;
+      await store.set({ key });
+      state.plan = data.plan === "free" ? "free" : "pro";
+      await store.set({ plan: state.plan });
+      renderAll();
+      $("#sheetFine").textContent = data.subscription && data.subscription.renewsAt
+        ? "Pro · renews " + new Date(data.subscription.renewsAt).toLocaleDateString()
+        : "Pro · license active on this browser";
+      toast("Pro activated", "Unlimited links, read time and Slack alerts are on.", "ok");
+      closeSheet();
+    } catch (err) {
+      const msg = (err && err.data && err.data.message) || "That key didn't work.";
+      toast("License not activated", msg, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Activate";
+    }
+  }
+
   /* -------------------------------------------------------------------- boot */
 
   async function boot() {
     if (Bridge && Bridge.ready) { try { await Bridge.ready; } catch { /* offline bench */ } }
     const saved = await store.get();
     state.plan = saved.plan === "pro" ? "pro" : "free";
+    state.ws = saved.ws || null;
+    state.key = saved.key || null;
+    if (!state.ws && IS_EXT) {
+      state.ws = newWorkspace();
+      await store.set({ ws: state.ws });
+    }
     state.mine = Array.isArray(saved.mine) ? saved.mine : (Bridge && Bridge.mine) || [];
     state.link = saved.lastLink || null;
 
@@ -437,6 +533,23 @@
     $("#secLoading").hidden = true;
 
     await refreshLinks();
+    if (IS_EXT) {
+      // the server is the authority on the plan: a license activated here (or a
+      // subscription that lapsed) shows up the next time the popup opens
+      try {
+        const lic = await api("/api/license");
+        state.plan = lic.plan === "free" ? "free" : "pro";
+        await store.set({ plan: state.plan });
+        if (lic.subscription && lic.subscription.renewsAt) {
+          $("#sheetFine").textContent = "Pro · renews " +
+            new Date(lic.subscription.renewsAt).toLocaleDateString();
+        }
+      } catch { /* offline: keep the cached plan */ }
+      try {
+        const cfg = await api("/api/config");
+        state.checkout = cfg.checkout;
+      } catch { /* ignore */ }
+    }
     renderAll();
     connect();
     startPolling(); // keeps counts honest if SSE is blocked by a proxy
@@ -496,10 +609,10 @@
   $("#sheetClose").addEventListener("click", closeSheet);
   $("#stayFree").addEventListener("click", closeSheet);
   $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
-  $("#buyBtn").addEventListener("click", () => {
-    closeSheet();
-    toast("Checkout isn't wired up", "Prototype build — Stripe comes next.", "error");
-  });
+  $("#buyBtn").addEventListener("click", () => startCheckout("monthly"));
+  $("#keyBtn").addEventListener("click", openKeyRow);
+  $("#keyApply").addEventListener("click", activateKey);
+  $("#keyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") activateKey(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
   // test / review hook
@@ -512,6 +625,8 @@
     copy: copyLink,
     detect,
     openSheet,
+    activateKey,
+    checkout: startCheckout,
   };
 
   boot().catch((err) => {

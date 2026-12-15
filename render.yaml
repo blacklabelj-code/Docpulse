@@ -1,5 +1,5 @@
-# render.yaml — Render Blueprint for the DocPulse demo backend
-# (landing page + dashboard + tracked links + API, all in web/server.py).
+# render.yaml — Render Blueprint for the DocPulse backend
+# (landing page + dashboard + tracked links + API + billing, all in web/server.py).
 #
 # How to deploy: push this folder to a GitHub repo, then on render.com
 # "New → Blueprint" and pick that repo. Render reads this file and
@@ -10,8 +10,22 @@
 #   · sleeps after 15 min with no traffic, ~30-60 s cold start
 #   · 512 MB RAM / 0.1 CPU, one instance, ephemeral disk
 #   · custom domain + managed TLS included (2 domains on the Hobby plan)
-# State lives in memory, so a sleep/restart reseeds the demo data —
-# same behaviour as restarting the local server.
+#
+# The demo workspace is reseeded on every boot, so the public dashboard always
+# has something to show. A PAYING workspace's links are written to
+# $DOCPULSE_DATA_DIR/state.json — on the free plan that disk is ephemeral, so a
+# restart loses them (a tracked link a client already has would stop opening).
+# Before the first paying customer, either:
+#   · move to Starter and mount a disk (~$7/mo + $0.25/GB):
+#       disk:
+#         name: docpulse-data
+#         mountPath: /var/data
+#         sizeGB: 1
+#     and set DOCPULSE_DATA_DIR=/var/data, or
+#   · point DOCPULSE_DATA_DIR at a free Postgres-backed store (next build step).
+#
+# Everything secret is `sync: false`: Render asks for it in the dashboard and
+# never stores it in this file. See PAYMENTS.md for what each one is.
 
 services:
   - type: web
@@ -31,3 +45,38 @@ services:
         value: https://getdocpulse.com
       - key: PYTHON_VERSION
         value: "3.12.6"
+      # --- billing: fill these in when the payment account exists ------------
+      - key: PADDLE_WEBHOOK_SECRET   # pdl_whsec_…  (subscription lifecycle)
+        sync: false
+      - key: PADDLE_API_KEY          # creates a checkout tied to the workspace
+        sync: false
+      - key: PADDLE_PRICE_ID_PRO     # pri_…  $19/month
+        sync: false
+      - key: PADDLE_PRICE_ID_PRO_YEARLY   # pri_…  $180/year
+        sync: false
+      - key: CHECKOUT_URL_PRO        # static hosted checkout fallback
+        sync: false
+      - key: CHECKOUT_URL_PRO_YEARLY
+        sync: false
+      - key: DOCPULSE_LICENSE_SECRET # keep constant so issued keys stay valid
+        sync: false
+      - key: DOCPULSE_ADMIN_TOKEN    # operator endpoints (grants, subscription list)
+        sync: false
+      # --- alerts: Slack/Discord need nothing; email needs one of these ------
+      - key: RESEND_API_KEY
+        sync: false
+      - key: DOCPULSE_MAIL_FROM      # e.g. DocPulse <alerts@getdocpulse.com>
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      # --- storage ----------------------------------------------------------
+      # - key: DOCPULSE_DATA_DIR     # /var/data once a disk is mounted
+      #   value: /var/data

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of Service — DocPulse</title>
+<meta name="description" content="Terms of service for the DocPulse Chrome extension, dashboard and tracking API.">
+<style>
+  :root { --ink:#14112d; --muted:#5c5878; --line:#e6e4f2; --brand:#5b4bff; --bg:#f7f6fc; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  main { max-width:820px; margin:0 auto; padding:56px 24px 96px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:24px; margin-bottom:32px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:750; font-size:15px; color:var(--brand); }
+  .brand span { width:28px; height:28px; border-radius:9px; background:var(--brand); display:grid; place-items:center; color:#fff; font-size:14px; }
+  h1 { font-size:31px; line-height:1.25; letter-spacing:-.02em; margin:18px 0 8px; }
+  .meta { color:var(--muted); font-size:14px; }
+  h2 { font-size:19px; margin:36px 0 10px; letter-spacing:-.01em; }
+  p, li { color:#2a2743; }
+  ul { padding-left:20px; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14.5px; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#eeecff; font-weight:700; }
+  tr:last-child td { border-bottom:0; }
+  .note { background:#fff; border:1px solid var(--line); border-left:4px solid var(--brand); border-radius:10px; padding:14px 16px; font-size:14.5px; }
+  code { background:#efedfa; padding:1px 5px; border-radius:5px; font-size:13.5px; }
+  footer { margin-top:44px; color:var(--muted); font-size:13.5px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span>◔</span>MoaTools · DocPulse</div>
+    <h1>Terms of Service — DocPulse</h1>
+    <div class="meta">Effective 15 December 2026 · Last updated 15 December 2026 · Contact blacklabel.j@gmail.com</div>
+  </header>
+
+  <p class="note"><strong>Who you are buying from.</strong> DocPulse is operated by MoaTools. Payments are
+  processed by our merchant of record, which is the seller named on your receipt and handles sales tax, card
+  data and refunds on our behalf. The merchant of record's own terms apply to the payment itself; these terms
+  apply to the DocPulse software and service.</p>
+
+  <h2>1. The service</h2>
+  <p>DocPulse is a browser extension plus a hosted service that turns a document link (Google Docs, Google
+  Slides, Google Sheets, Notion, Google Drive, a PDF or any web link) into a <em>tracked link</em> pointing at
+  <code>https://getdocpulse.com/r/&lt;token&gt;</code>. When someone opens that link, DocPulse records the open
+  — time, count, device and operating system parsed from the browser's User-Agent, the browser timezone the page
+  reports, the referrer and, for documents DocPulse serves, visible reading time — and shows it to the account
+  that created the link. Alerts can be forwarded to Slack, Discord or email.</p>
+  <p>DocPulse does not host, copy or read the content of your documents. Access to the underlying document is
+  still governed by the sharing rules of the service that holds it (Google, Notion, Dropbox, your own web server).</p>
+
+  <h2>2. Plans and price</h2>
+  <table>
+    <tr><th>Plan</th><th>Price</th><th>What you get</th></tr>
+    <tr><td>Free</td><td>$0</td><td>3 live tracked links, open count, timestamps, device and region, in-app alerts</td></tr>
+    <tr><td>Pro, monthly</td><td>$19 per month</td><td>Unlimited tracked links, read time per open, per-view history, CSV export, Slack / Discord / email alerts, your name on the client page</td></tr>
+    <tr><td>Pro, yearly</td><td>$180 per year</td><td>The same as Pro monthly, billed once a year</td></tr>
+  </table>
+  <p>Prices are in US dollars and exclude any tax that the merchant of record collects on top. Pro renews
+  automatically for the same period until you cancel. One license may be activated on two browsers; deactivating
+  a browser frees that seat for another one.</p>
+
+  <h2>3. Cancelling and refunds</h2>
+  <p>You can cancel at any time from the customer portal in your receipt email or from the dashboard. Cancelling
+  stops the next renewal; Pro features stay available until the end of the period you already paid for. Refunds
+  are described in the <a href="refund-policy.html">Refund Policy</a>.</p>
+
+  <h2>4. Your responsibilities</h2>
+  <ul>
+    <li>Track documents you are entitled to share, and do not use tracking to harass, profile or make automated
+      decisions about the person who opens the link.</li>
+    <li>Keep your license key to yourself. You are responsible for activity under your license.</li>
+    <li>Do not resell, sublicense or white-label the service without a written agreement.</li>
+    <li>Do not probe, overload or attempt to bypass the limits of the service, or use it to send unsolicited
+      bulk links.</li>
+  </ul>
+
+  <h2>5. Acceptable use</h2>
+  <p>The service must not be used for unlawful content, malware distribution, phishing, or tracking people
+  without a legitimate business reason. We may suspend a license that breaks these terms, and will say why.</p>
+
+  <h2>6. Availability and changes</h2>
+  <p>We aim for continuous availability but do not guarantee uninterrupted service. Features may change; if a
+  change materially reduces what a paid plan includes, we will tell license holders by email before it takes
+  effect. Tracked links keep working while a subscription is active; after it ends, links stop being tracked and
+  the Free limits apply again.</p>
+
+  <h2>7. Liability</h2>
+  <p>The service is provided "as is". To the extent permitted by law, our total liability for any claim relating
+  to the service is limited to the amount you paid us in the twelve months before the claim. We are not liable
+  for lost business, lost proposals or decisions a client made about a document.</p>
+
+  <h2>8. Privacy</h2>
+  <p>What is collected, why and for how long is described in the <a href="privacy-policy.html">Privacy Policy</a>.</p>
+
+  <h2>9. Governing law</h2>
+  <p>These terms are governed by the laws of the Republic of Korea, without regard to its conflict-of-law rules.
+  Consumers keep the protection of the mandatory law of their own country of residence.</p>
+
+  <h2>10. Contact</h2>
+  <p>Questions about these terms: <a href="mailto:blacklabel.j@gmail.com">blacklabel.j@gmail.com</a>.</p>
+
+  <footer>© 2026 DocPulse · <a href="privacy-policy.html">Privacy</a> · <a href="refund-policy.html">Refunds</a></footer>
+</main>
+</body>
+</html>

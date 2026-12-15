@@ -31,6 +31,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -332,6 +333,19 @@ def popup_checks(page):
     check("Pro shows read time per link", popup.locator(".act-dur").count() >= 1,
           f'{popup.locator(".act-dur").count()} duration chips')
 
+    # the upgrade button asks the server for a checkout URL; with no payment account
+    # connected yet it must say so instead of opening a dead page
+    popup.click("#planBtn")
+    page.wait_for_timeout(350)
+    popup.click("#buyBtn")
+    page.wait_for_timeout(1000)
+    toast_txt = popup.locator("#toastTitle").inner_text()
+    check("upgrade button reports that checkout is not connected yet",
+          "Checkout" in toast_txt, toast_txt)
+    check("the license-key field is offered as the fallback",
+          popup.locator("#keyRow").is_visible() and popup.locator("#keyInput").count() == 1)
+    dismiss_sheet()
+
     check("popup raised no page errors", not errors, " | ".join(errors[:2]))
 
 
@@ -362,6 +376,13 @@ def dashboard_checks(page):
           f'{page.locator("#feed li").count()} items')
     check("regions are listed", page.locator("#places li").count() >= 3,
           f'{page.locator("#places li").count()} regions')
+    check("the plan card shows what the current plan includes",
+          page.locator("#planFeats li").count() == 5 and page.locator("#planChip").inner_text() == "PRO",
+          f'{page.locator("#planFeats li").count()} features · {page.locator("#planChip").inner_text()}')
+    check("alert channels render with their live state", page.locator("#chlist li").count() == 4,
+          f'{page.locator("#chlist li").count()} channels')
+    check("alert channels can be configured from the dashboard",
+          page.locator("#slackUrl").count() == 1 and page.locator("#alertTest").count() == 1)
 
     page.click('#range button[data-days="30"]')
     page.wait_for_timeout(400)
@@ -396,7 +417,10 @@ def dashboard_checks(page):
 def landing_checks(page):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    # a 503 from /api/checkout is the expected answer while the payment account is
+    # being verified; the browser logs it as a failed resource, which is not a bug
+    page.on("console", lambda m: errors.append(m.text)
+            if m.type == "error" and "Failed to load resource" not in m.text else None)
 
     page.goto(BASE + "/", wait_until="networkidle")
     page.wait_for_timeout(600)
@@ -414,6 +438,12 @@ def landing_checks(page):
     check("email capture answers the visitor", page.locator("#toast").is_visible(),
           page.locator("#toastT").inner_text())
 
+    page.click("#proCta")
+    page.wait_for_timeout(1000)
+    cta_toast = page.locator("#toastT").inner_text()
+    check("the Pro button says checkout is being verified instead of opening a dead page",
+          "Checkout" in cta_toast, cta_toast)
+
     page.click('details:not([open]) summary')
     check("FAQ opens", page.locator("details[open]").count() >= 2)
     check("landing raised no page errors", not errors, " | ".join(errors[:2]))
@@ -424,15 +454,33 @@ def landing_checks(page):
 # --------------------------------------------------------------------------- #
 
 
+def local_extension_copy():
+    """A copy of the shipping extension pointed at the server under test."""
+    dst = pathlib.Path(tempfile.mkdtemp(prefix="docpulse-ext-")) / "extension"
+    shutil.copytree(EXT, dst)
+    for name in ("popup.js", "background.js"):
+        path = dst / name
+        path.write_text(path.read_text().replace("https://getdocpulse.com", BASE))
+    manifest_path = dst / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    hosts = [h for h in (manifest.get("host_permissions") or [])]
+    if BASE + "/*" not in hosts:
+        hosts.append(BASE + "/*")
+    manifest["host_permissions"] = hosts
+    manifest_path.write_text(json.dumps(manifest, indent=2))
+    return dst
+
+
 def extension_checks():
-    profile = pathlib.Path("/tmp/docpulse-verify-profile")
+    ext = local_extension_copy()
+    profile = pathlib.Path(tempfile.mkdtemp(prefix="docpulse-verify-profile-"))
     shutil.rmtree(profile, ignore_errors=True)
     ctx = None
     for attempt in (1, 2):
         try:
             ctx = CHROMIUM.launch_persistent_context(
                 str(profile), channel="chromium", headless=True, timeout=60000,
-                args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}",
+                args=[f"--disable-extensions-except={ext}", f"--load-extension={ext}",
                       "--no-sandbox", "--disable-dev-shm-usage"],
             )
             break

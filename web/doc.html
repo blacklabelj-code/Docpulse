@@ -148,6 +148,13 @@
   if (client) document.getElementById("clientName").textContent = client;
   if (title) document.getElementById("docTitle").textContent = title;
 
+  // Pro workspaces get their own name on the page instead of the DocPulse badge
+  if (q.get("brand") === "0") {
+    const studio = q.get("studio") || document.querySelector(".who b").textContent;
+    document.querySelectorAll(".who b").forEach((el) => { el.textContent = studio; });
+    document.querySelectorAll(".top .right, .foot a").forEach((el) => el.remove());
+  }
+
   if (!/^v_[0-9a-f]{8}$/.test(viewId)) return;
 
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";

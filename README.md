@@ -12,9 +12,11 @@ new document editor.
 > 한 번의 클릭으로 링크를 만들어 복사합니다. 열람은 **실시간(SSE)** 으로 팝업과 대시보드에
 > 도착하고, 무료는 링크 3개까지·Pro($19/월)는 무제한 + 읽은 시간 + Slack/메일 알림입니다.
 > 백엔드는 외부 패키지 없는 파이썬 데모 서버라 `python3 web/server.py` 한 줄로 랜딩·대시보드·
-> 추적 링크·API가 모두 뜹니다. 결제(Stripe)와 실제 메일/Slack 발송은 아직 자리만 잡아 두었고
-> (아래 *Not built yet*), 나머지 경로는 전부 실제로 동작하며 `tools/verify.py`로 76개 항목을
-> 검증했습니다.
+> 추적 링크·API가 모두 뜹니다. **결제·구독·알림은 실제로 동작합니다** — Paddle(한국 정산 가능한 MoR) 웹훅으로
+> Pro가 켜지고, 링크가 열리면 Slack/Discord/메일이 즉시 발송됩니다(발송 로그 포함). 결제 계정만 아직 없어서
+> `CHECKOUT_URL_PRO`가 비어 있으면 "곧 열립니다"로 안전하게 안내합니다. 연결 절차·수수료·심사 요건은
+> [`PAYMENTS.md`](PAYMENTS.md)에 정리했고, `tools/test_billing.py` 49개 + `tools/verify.py` 82개 항목을
+> 실제로 통과했습니다.
 
 ---
 
@@ -29,7 +31,9 @@ projects/track2-docpulse/
 │   ├── demo-bridge.js          inert inside Chrome; supplies tab+storage in the demo bench
 │   └── icons/                  icon.svg + 16/32/48/128/512 png
 ├── web/
-│   ├── server.py               demo backend + static server (stdlib only, no pip install)
+│   ├── server.py               backend + static server (stdlib only, no pip install)
+│   ├── billing.py              subscriptions, license keys, Paddle / Lemon Squeezy webhooks
+│   ├── notify.py               Slack / Discord / email delivery, delivery log, SSRF guard
 │   ├── index.html              landing page (hero, how it works, features, pricing, FAQ)
 │   ├── app.html                Proposal Analytics dashboard
 │   ├── doc.html                the proposal document a client lands on (tracks its own reading)
@@ -41,9 +45,11 @@ projects/track2-docpulse/
 ├── previews/                   screenshots 01–08
 ├── dist/docpulse-store.zip     Chrome Web Store upload (extension/ only)
 ├── store/                      cws-submission.md · privacy-policy.en.md/.html
+│                               terms.html · refund-policy.html (Paddle needs both)
 │   └── assets/                 screenshot-1..3-1280x800.png · promo-small-440x280.png
-└── tools/                      verify.py · preview.py · make_icons.py · fonts.conf
-                                build_dist.py · store_check.py · store_assets.py · point_at_api.py
+└── tools/                      verify.py · test_billing.py · preview.py · make_icons.py
+                                fonts.conf · build_dist.py · store_check.py · store_assets.py
+                                point_at_api.py · safety_scan.py · PAYMENTS.md → ../PAYMENTS.md
 ```
 
 ## Try it
@@ -138,6 +144,8 @@ rebuilds `dist/docpulse-store.zip`).
    minutes, so a tab left open overnight isn't counted as reading.
 5. **Deliver** — every open is pushed over `GET /api/stream` (server-sent events) to the dashboard
    and to any open popup, then re-read from `/api/stats` so counts, rate and the table stay exact.
+   In parallel, `web/notify.py` sends the workspace's Slack / Discord / email alert; a 30-second
+   read fires the same pipeline with the `reading` kind when that event is switched on.
 
 ## What the client sees
 
@@ -175,29 +183,65 @@ No content scripts, no `scripting`, no `tabs` permission, no Drive scope, no OAu
 verification. The extension never reads document *content* — only the URL and title — and the
 server never receives the document itself.
 
+## Billing, plans and alerts
+
+The paid path is real code, not a placeholder: `web/billing.py` owns subscriptions and license
+keys, `web/notify.py` owns delivery, and `web/server.py` enforces the plans.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/config` | price, Free limits, whether checkout is live yet |
+| `POST /api/checkout` | returns a provider checkout URL (server-created transaction when an API key is set), or `503` with a human message |
+| `GET /api/license` | plan, seats used, subscription status, renewal date |
+| `POST /api/license/activate` | redeem `DP-XXXXX-XXXXX-XXXXX` (2 seats per license) |
+| `POST /api/license/deactivate` | release a seat |
+| `POST /api/webhooks/paddle` | `Paddle-Signature` verified (`ts` + HMAC-SHA256, 5-minute window), idempotent by `event_id` |
+| `POST /api/webhooks/lemonsqueezy` | legacy stores, `X-Signature` verified |
+| `GET/POST /api/alerts`, `POST /api/alerts/test`, `GET /api/alerts/log` | Slack / Discord / email targets, a test send, and what was actually delivered |
+| `GET /api/export.csv` | every view as CSV (Pro) |
+| `GET /api/admin/subscriptions`, `POST /api/admin/grant` | operator view and manual comps (needs `DOCPULSE_ADMIN_TOKEN`) |
+
+* **Workspaces.** A request is `X-DocPulse-Workspace: ws_…` (the extension and the dashboard each
+  mint one) and Pro via `X-DocPulse-License: DP-…`. No header means the public `demo` workspace —
+  the seeded showcase, unlimited and never billed.
+* **Free** = 3 live tracked links (server-side: a 4th is `402 free_limit_reached`), open count,
+  timestamps, device, region, in-app alerts, email alerts.
+* **Pro** = unlimited links, read time per open, the per-view timeline, CSV, Slack + Discord alerts,
+  and the client-facing page drops the DocPulse badge for the workspace's own name.
+* **Alerts.** On an open, `web/notify.py` posts a Block Kit message to Slack, an embed to Discord and
+  a subject+HTML email via Resend or SMTP. Delivery runs on worker threads so the tracked link
+  redirect is never slowed. Outbound webhook URLs are validated first (https only, no credentials,
+  public IP only unless `DOCPULSE_ALLOW_PRIVATE_WEBHOOKS=1`), redirects are refused, and URLs are
+  returned masked to the UI.
+* **Persistence.** Links and opens of real workspaces are written to
+  `$DOCPULSE_DATA_DIR/state.json` (atomic, debounced) and subscriptions to `billing.json`, so a
+  restart does not break a link already sent to a client. The demo workspace is reseeded on boot
+  instead. Full connection steps, fees and the Render pricing caveat are in
+  [`PAYMENTS.md`](PAYMENTS.md).
+
 ## Not built yet (deliberately)
 
-* **Checkout.** `#buyBtn` / “Start 7-day trial” show “checkout is not connected”. Swap in a Stripe
-  Payment Link and verify the subscription in `popup.js`; the tier logic (`state.plan`, `FREE_LINKS`)
-  is already isolated.
-* **Real email/Slack delivery.** The alert pipeline (event → stream → channel) is real; the channel
-  adapters are not. The dashboard's “Alert channels” card shows what a connected workspace looks like.
-* **Tracked-link address.** Every link is printed as `<public base>/r/<token>` — the base is
-  `DOCPULSE_PUBLIC_BASE` (set to `https://getdocpulse.com` in `render.yaml`) or, when unset, the
-  Host the request arrived on, so the local demo prints `127.0.0.1:8787` links and the live
-  service prints its own domain. No separate short-link domain is owned or needed.
-* **Accounts.** One workspace (`Namu Studio`), no auth — the popup's “your links” live in
-  `chrome.storage`, which is exactly the shape a per-user API would return.
+* **A payment account.** The code is wired; the seller account is not. `PAYMENTS.md` lists exactly
+  what to create (Paddle product + prices + webhook + API key) and why Lemon Squeezy can no longer
+  be used (new sign-ups closed 2026-11-16, payments stop 2027-03-31).
+* **Accounts and sign-in.** Workspaces are per-browser (minted locally); there is no login yet. That
+  is what the 2-seat license is for: move to another browser by activating the key there.
 * **Google Docs read time.** Duration is measured on documents DocPulse serves itself. For a Google
   Doc the open is timestamped, but the reading session happens inside Google's page where an
   extension can't measure it (and shouldn't). Measuring it in production means serving a
   wrapper/preview page — the next build step, and the reason the demo ships a document it can serve.
-* **Persistence.** State is in memory; restarting the server reseeds 24 proposals.
+* **Tracked-link address.** Every link is printed as `<public base>/r/<token>`. `DOCPULSE_PUBLIC_BASE`
+  (set in `render.yaml`) pins the base; without it the Host the request arrived on is used, so the
+  local demo prints `127.0.0.1:8787` links. No separate short-link domain is needed.
+* **Durable storage on the free host.** Render's free instance sleeps after 15 minutes and its disk is
+  ephemeral; the JSON files vanish with it. A paid instance with a mounted disk (~$7.25/mo) or a free
+  Postgres/Neon backend is the next step before the first paying customer.
 
 ## Verification (what was actually run)
 
 `tools/verify.py` starts the real server, drives the real UI in Chromium and prints
-**76/76 checks passed** (exit 0). Highlights:
+**82/82 checks passed** (exit 0). `tools/test_billing.py` adds 49 checks of its own (Free limits, webhook signatures, license seats, real Slack/Discord/email payloads,
+cancellation grace, restart persistence, SSRF guard). Highlights of `verify.py`:
 
 | Area | Check | Result |
 |---|---|---|
@@ -217,6 +261,8 @@ server never receives the document itself.
 | Landing | headline, $19 → $15 yearly toggle, email capture, FAQ | pass |
 | Extension | **loads unpacked in Chromium** (channel=chromium, new headless), service worker registers, 0 console/page errors | pass |
 | Extension | `chrome.tabs.query` returns the live document tab; detector maps Docs/Notion/PDF/Sheets and rejects mail; plan persists to `chrome.storage`; an open bumps the toolbar badge to “1” | pass |
+| Billing UI | plan card lists what the plan includes; alert channels render with live state and can be configured | pass |
+| Upgrade | popup and landing “Go Pro” report “checkout opens shortly” instead of a dead link, and offer the license-key path | pass |
 
 Not verifiable headlessly: the real toolbar click that anchors the popup window (Chrome exposes no
 API to simulate it), so the popup is exercised as a page fed by the same `chrome.tabs` call, and the
@@ -255,7 +301,8 @@ Store artwork (1280×800, plus a 440×280 tile) is generated by `tools/store_ass
 ## Regenerate
 
 ```bash
-python3 tools/verify.py          # 76 checks, exit 0
+python3 tools/verify.py          # 82 checks, exit 0
+python3 tools/test_billing.py    # 49 checks, exit 0
 python3 tools/preview.py         # previews/01..08.png at 2x
 python3 tools/make_icons.py      # extension icons + favicon from scratch
 ```

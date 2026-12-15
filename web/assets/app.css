@@ -634,3 +634,42 @@
   .grid { grid-template-columns: minmax(0, 1fr); }
   .side-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
+
+/* ---------------------------------------------------------------- plan card */
+.plan-card { padding-bottom: 14px; }
+.plan-feats { list-style: none; margin: 4px 0 12px; padding: 0 14px; display: flex; flex-direction: column; gap: 5px; }
+.plan-feats li { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--ink-2); }
+.plan-feats li i {
+  width: 14px; height: 14px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--live-soft, #E7F7F0); color: #0E8A65; font-style: normal; font-size: 8px; font-weight: 700;
+}
+.plan-feats li.off { color: #A6ACBC; }
+.plan-feats li.off i { background: #F1F3F8; color: #B4BAC7; }
+.plan-feats li b { font-weight: 650; }
+.plan-actions { display: flex; gap: 6px; padding: 0 14px; flex-wrap: wrap; }
+.keyrow { display: flex; gap: 6px; padding: 8px 14px 0; }
+.keyrow[hidden] { display: none; }
+.keyrow input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid #E3E5EC;
+  background: #F8F9FC; font: 600 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .04em; color: var(--ink); text-transform: uppercase;
+}
+.keyrow input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(75,75,247,.12); }
+.plan-card .fine { text-align: left; padding: 0 14px; margin-top: 10px; }
+
+/* --------------------------------------------------------- alert settings */
+.alert-form { padding: 2px 14px 14px; border-top: 1px solid #F3F5F9; }
+.evrow { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; }
+.alert-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.alert-form .fine { text-align: left; margin-top: 10px; line-height: 1.5; }
+.alert-form.locked { opacity: .55; pointer-events: none; }
+.chlist li.pending .tick { background: #F1F3F8; color: #B4BAC7; }
+.chlist li.locked { opacity: .7; }
+.pro-mini {
+  margin-left: auto; font-size: 8.5px; font-weight: 700; letter-spacing: .06em;
+  padding: 2px 5px; border-radius: 4px; background: var(--brand-soft, #EFEFFE); color: var(--brand);
+}
+.read-lock {
+  font-size: 9px; font-weight: 700; letter-spacing: .05em; color: var(--brand);
+  background: var(--brand-soft, #EFEFFE); padding: 2px 5px; border-radius: 4px;
+}

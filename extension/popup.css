@@ -638,3 +638,15 @@ input[type="text"]:focus, input[type="url"]:focus {
 
 .sheet .btn.primary { margin-top: 0; }
 .sheet-fine { margin: 6px 0 0; text-align: center; font-size: 9.5px; color: #A7ACBB; }
+
+/* license activation (Pro) */
+.keyrow { display: flex; gap: 6px; margin: 2px 0 4px; }
+.keyrow[hidden] { display: none; }
+.keyrow input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--line, #E3E5EC); background: var(--card-2, #F6F7FB);
+  font: 600 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .04em; color: var(--ink, #14161C); text-transform: uppercase;
+}
+.keyrow input:focus { outline: 2px solid rgba(75,75,247,.35); outline-offset: 1px; }
+.keyrow .btn { flex: 0 0 auto; }

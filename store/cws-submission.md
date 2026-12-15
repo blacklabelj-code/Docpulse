@@ -120,4 +120,4 @@ Questions: blacklabel.j@gmail.com
 | 개인정보처리방침 | ✅ `https://blacklabelj-code.github.io/Moatools-pages/docpulse/privacy.html` (200 OK, 호스트 표기 `getdocpulse.com`) — 수신자(제3자) 열람 기록 조항 포함 |
 | 심사 제출 | ✅ 2026-12-15 08:32 KST 제출, **검토 대기 중** (항목 ID `mfinlnpmdjplhindnhmfplpcgacmdbdh`, 통과 시 자동 게시) — 캡처 `store/cws-pending-review.png` |
 | 스토어 등록정보 | ✅ 카테고리 생산성→워크플로 및 계획, 언어 영어(미국), 홈페이지·지원 URL `https://getdocpulse.com`, 아이콘 128px + 스크린샷 3장 + 프로모 타일 업로드 |
-| 남은 흠 | 스크린샷 1장의 예시 링크가 `dpulse.link/acme-corp-96cb`로 그려져 있음(실제 출력은 `getdocpulse.com/r/…`). 이 컨테이너에 Chromium이 없어(pw 다운로드 차단) 재생성 못 함 — 승인 후 여유 있을 때 `PLAYWRIGHT_BROWSERS_PATH`가 있는 환경에서 `tools/store_assets.py` 재실행 후 스크린샷만 교체 |
+| 스크린샷 정리 | ✅ 2026-12-15 재생성 완료 — 예시 링크가 `getdocpulse.com/r/acme-corp-96cb`로 출력됩니다(`DOCPULSE_PUBLIC_BASE=https://getdocpulse.com` 상태에서 `tools/preview.py` → `tools/store_assets.py`). 남은 흠 | 스토어에 업로드된 3장은 재생성 전 이미지이므로, 서버 배포 후 스토어 콘솔에서 같은 파일명으로 교체하면 최신 UI(플랜 카드·알림 설정)로 맞춰집니다 |

@@ -64,6 +64,19 @@ def main() -> int:
                         scan_text(f"{zip_path.name}:{name}", data.decode(encoding, "ignore"), hits)
         print(f"scanned {zip_path.relative_to(ROOT)}  {len(names)} files")
 
+    # what actually ships to the web host, plus the root documents a buyer reads
+    shipped = []
+    for folder in ("web", "extension"):
+        shipped += [p for p in (ROOT / folder).rglob("*")
+                    if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES]
+    # product-facing root documents only: internal planning notes (DOMAIN-OPTIONS.md)
+    # and the scanner's own pattern list are not shipped to a buyer
+    shipped += [p for p in (ROOT.glob("*.md")) if p.is_file() and p.name != "DOMAIN-OPTIONS.md"]
+    shipped += [p for p in (ROOT.glob("render.yaml")) if p.is_file()]
+    for path in shipped:
+        scan_text(str(path.relative_to(ROOT)), path.read_text(encoding="utf-8", errors="replace"), hits)
+    print(f"scanned {len(shipped)} shipped source files")
+
     docs = sorted((ROOT / "store").rglob("*.md")) + sorted((ROOT / "store").rglob("*.html"))
     for doc in docs:
         scan_text(str(doc.relative_to(ROOT)), doc.read_text(encoding="utf-8"), hits)

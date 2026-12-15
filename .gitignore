@@ -10,3 +10,6 @@ previews/
 # Internal evidence shots (developer dashboards: account email, order screens) — not published
 store/cws-pending-review.png
 store/porkbun-autorenew-off.png
+# runtime state (real workspaces' links, subscriptions, alert settings)
+data/
+store/_build/

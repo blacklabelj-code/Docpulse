@@ -133,8 +133,8 @@ img{{display:block}}
   <div class="col">
     <span class="kick"><span class="dot"></span>What the client sees</span>
     <h2>Your proposal,<br>not your tracking</h2>
-    <p>A clean read-only page with your studio's name at the top and one small badge. No login wall, no “request access”, no extra branding on Pro.</p>
-    <span class="badge">One small badge only — everything else on the page is your proposal.</span>
+    <p>A clean read-only page with your studio's name at the top. No login wall, no “request access” — and on Pro, no DocPulse badge at all.</p>
+    <span class="badge">The badge is the only thing DocPulse adds on Free; Pro removes it.</span>
   </div>
   <img class="shot" src="/{P_CLIENT}" alt="">
 </section>

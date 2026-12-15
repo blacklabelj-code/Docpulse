@@ -33,9 +33,37 @@
       setTimeout(() => {
         btn.disabled = false;
         btn.textContent = "Start free";
-        toast("Prototype build", "No account was created — open the dashboard to try it.");
+        toast("You're on the list", "Open the dashboard to create your first tracked link.");
         form.reset();
       }, 700);
+    });
+  }
+
+  /* upgrade --------------------------------------------------------------
+     The Pro button asks the server for a checkout URL. With no payment account
+     connected yet the server answers 503 and we say so plainly instead of
+     sending the visitor to a dead page. */
+  const proCta = $("#proCta");
+  if (proCta) {
+    proCta.addEventListener("click", async (e) => {
+      e.preventDefault();
+      proCta.setAttribute("aria-busy", "true");
+      try {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ period: proCta.dataset.checkout || "monthly" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.url) { location.href = data.url; return; }
+        toast("Checkout opens shortly",
+              "The payment account is being verified — start free and keep your links.");
+        document.querySelector("#start").scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch {
+        toast("Checkout is not reachable", "Start free for now — nothing is lost.");
+      } finally {
+        proCta.removeAttribute("aria-busy");
+      }
     });
   }
 

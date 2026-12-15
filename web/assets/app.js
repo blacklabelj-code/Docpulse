@@ -12,7 +12,58 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
-  const state = { stats: null, links: [], events: [], days: 14, query: "", filter: null };
+  const state = { stats: null, links: [], events: [], days: 14, query: "", filter: null,
+                  cfg: null, alerts: null, plan: "pro" };
+
+  /* ------------------------------------------------------------- identity */
+  // A workspace id is only created when a license is activated here, so the public
+  // dashboard keeps showing the demo workspace until this browser owns a plan.
+  const STORE_KEY = "docpulse.dashboard.v1";
+  const identity = { ws: null, key: null };
+
+  function loadIdentity() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      identity.ws = saved.ws || null;
+      identity.key = saved.key || null;
+    } catch { identity.ws = null; identity.key = null; }
+  }
+
+  function saveIdentity() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(identity)); } catch { /* private mode */ }
+  }
+
+  function newWorkspace() {
+    const rnd = () => Math.random().toString(16).slice(2, 8);
+    return "ws_" + rnd() + rnd();
+  }
+
+  function withHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    if (identity.ws) h["X-DocPulse-Workspace"] = identity.ws;
+    if (identity.key) h["X-DocPulse-License"] = identity.key;
+    return h;
+  }
+
+  async function api(path, opts) {
+    const options = Object.assign({}, opts || {});
+    if (options.json !== undefined) {
+      options.method = options.method || "POST";
+      options.body = JSON.stringify(options.json);
+      delete options.json;
+    }
+    options.headers = withHeaders(Object.assign({ "Content-Type": "application/json" }, options.headers));
+    const res = await fetch(path, options);
+    let data = null;
+    try { data = await res.json(); } catch { /* empty */ }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || "HTTP " + res.status);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
 
   const FLAG = {
     US: "🇺🇸", CA: "🇨🇦", MX: "🇲🇽", BR: "🇧🇷", CO: "🇨🇴", UK: "🇬🇧", IE: "🇮🇪", PT: "🇵🇹",
@@ -228,9 +279,12 @@
         <td>${status || `<span class="read">${last}</span>`}</td>
         <td>${open ? `<span class="dev">${devSvg(l.lastDevice)}${esc(l.lastDevice || "")}</span>` : '<span class="faint">—</span>'}</td>
         <td>${open ? `<span class="region"><span class="flag">${FLAG[l.lastCountry] || "🌐"}</span>${esc((l.lastRegion || "Unknown").replace(/, .*/, ""))}</span>` : '<span class="faint">—</span>'}</td>
-        <td class="num">${open ? `<span class="read pro">${dur(l.avgDurationMs)}</span>` : '<span class="faint">—</span>'}</td>
+        <td class="num">${!open ? '<span class="faint">—</span>'
+          : l.readTimeLocked ? '<span class="read-lock">PRO</span>'
+          : `<span class="read pro">${dur(l.avgDurationMs)}</span>`}</td>
       </tr>`;
-    }).join("") || `<tr><td colspan="6" style="padding:22px;text-align:center;color:#9AA1B2;font-size:12px">No proposals match that.</td></tr>`;
+    }).join("") || `<tr><td colspan="6" style="padding:22px;text-align:center;color:#9AA1B2;font-size:12px">${
+      state.links.length ? "No proposals match that." : "No tracked links yet — press “New tracked link” to send your first one."}</td></tr>`;
 
     $$("#rows tr[data-token]").forEach((tr) =>
       tr.addEventListener("click", () => openDrawer(tr.dataset.token)));
@@ -287,12 +341,13 @@
   async function openDrawer(token) {
     let link = state.links.find((l) => l.token === token);
     try {
-      const data = await (await fetch("/api/links?deep=1")).json();
+      const data = await api("/api/links?deep=1");
       const deep = (data.links || []).find((l) => l.token === token);
       if (deep) link = deep;
-    } catch { /* keep the shallow record */ }
+    } catch (err) { /* keep the shallow record */ }
     if (!link) return;
     state.filter = null;
+    state.target = token;
 
     $("#drawerIco").textContent = KIND_GLYPH[link.docKind] || "D";
     $("#drawerIco").style.background = { notion: "#14161C", pdf: "#D93A32", drive: "#1E9E64" }[link.docKind] || "#2B6CE0";
@@ -303,11 +358,15 @@
 
     $("#drawerStats").innerHTML = `
       <div class="ds"><b>${link.opens}</b><span>opens</span></div>
-      <div class="ds"><b>${link.opens ? dur(link.avgDurationMs) : "—"}</b><span>avg read</span></div>
+      <div class="ds"><b>${!link.opens ? "—" : link.readTimeLocked ? "PRO"
+        : dur(link.avgDurationMs)}</b><span>avg read</span></div>
       <div class="ds"><b>${link.firstOpen ? ago(link.firstOpen) : "—"}</b><span>first open</span></div>`;
 
     const views = (link.views || []).slice();
-    $("#timeline").innerHTML = views.length ? views.map((v, i) => `
+    $("#timeline").innerHTML = link.viewsLocked
+      ? `<li><span class="tl-dot">🔒</span><div class="tl-txt"><b>Per-view history is a Pro feature</b>
+           <span>Pro lists every open with device, region and reading time. Upgrade to unlock it.</span></div></li>`
+      : views.length ? views.map((v, i) => `
       <li>
         <span class="tl-dot ${i === 0 && v.live ? "live" : ""}">${devSvg(v.device)}</span>
         <div class="tl-txt">
@@ -355,7 +414,7 @@
 
   function connect() {
     let es;
-    try { es = new EventSource("/api/stream"); } catch { return; }
+    try { es = new EventSource("/api/stream" + (identity.ws ? "?ws=" + encodeURIComponent(identity.ws) : "")); } catch { return; }
     es.onmessage = (msg) => {
       let ev;
       try { ev = JSON.parse(msg.data); } catch { return; }
@@ -384,13 +443,200 @@
     toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
   }
 
+  /* ------------------------------------------------------------ plan panel */
+
+  function renderPlan(cfg) {
+    const summary = (cfg && cfg.workspace) || {};
+    const plan = (state.stats && state.stats.plan) || summary.plan || "pro";
+    const pro = plan !== "free";
+    state.plan = plan;
+    const price = (cfg && cfg.price) || { monthly: 19 };
+
+    $("#wsPlan").textContent = pro ? "PRO" : "FREE";
+    $("#wsPlan").classList.toggle("free", !pro);
+    $("#planChip").textContent = pro ? "PRO" : "FREE";
+
+    const used = state.stats && state.stats.limits ? state.stats.limits.used : null;
+    const limit = state.stats && state.stats.limits ? state.stats.limits.links : null;
+    $("#planSub").textContent = pro
+      ? "Unlimited tracked links"
+      : `${used} of ${limit} free links used`;
+
+    const feats = [
+      [pro ? "Unlimited tracked links" : `${limit} tracked links`, true],
+      ["Read time on every open", pro],
+      ["Slack & Discord alerts", pro],
+      ["Per-view history & CSV", pro],
+      ["Your brand on the client page", pro],
+    ];
+    $("#planFeats").innerHTML = feats.map(([label, on]) =>
+      `<li class="${on ? "" : "off"}"><i>${on ? "✓" : "–"}</i><span>${esc(label)}</span></li>`).join("");
+
+    $("#upgradeBtn").hidden = pro;
+    $("#upgradeBtn").textContent = `Upgrade — $${price.monthly}/mo`;
+    $("#keyBtn").textContent = pro ? "License key" : "Have a key?";
+
+    const sub = summary.subscription;
+    const lic = summary.license;
+    if (pro && sub && sub.renewsAt) {
+      $("#planFine").textContent = `${sub.status || "active"} · renews ` +
+        new Date(sub.renewsAt).toLocaleDateString();
+    } else if (pro && lic && lic.key) {
+      $("#planFine").textContent = `License ${lic.key} · ${summary.seats ? summary.seats.used : 1}` +
+        ` of ${summary.seats ? summary.seats.limit : 2} browsers`;
+    } else if (pro) {
+      $("#planFine").textContent = "Demo workspace · unlimited and never billed";
+    } else {
+      $("#planFine").textContent = `Pro is $${price.monthly}/mo · one license covers 2 browsers`;
+    }
+  }
+
+  const CH_ICON = {
+    email: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3.6" width="14" height="10.8" rx="2"/><path d="m2.8 4.8 6.2 4.4 6.2-4.4"/></svg>',
+    slack: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="6" height="6" rx="1.4"/><rect x="10" y="2" width="6" height="6" rx="1.4"/><rect x="2" y="10" width="6" height="6" rx="1.4"/><rect x="10" y="10" width="6" height="6" rx="1.4"/></svg>',
+    discord: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6.2 5.4h5.6c1.4 0 2.2 1 2.4 2.4l.5 4.2-2.4-.9-.7 1.1H6.4l-.7-1.1-2.4.9.5-4.2c.2-1.4 1-2.4 2.4-2.4Z"/><circle cx="7" cy="9" r=".8" fill="currentColor" stroke="none"/><circle cx="11" cy="9" r=".8" fill="currentColor" stroke="none"/></svg>',
+    app: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M14 13.5a6.6 6.6 0 1 0-2.4 1.8L16 16l-.8-2.5Z"/></svg>',
+  };
+
+  function renderChannels(alerts) {
+    state.alerts = alerts;
+    const pro = state.plan !== "free";
+    const rows = [];
+    for (const key of ["email", "slack", "discord"]) {
+      const ch = (alerts.channels || {})[key] || {};
+      const locked = !!ch.locked;
+      const on = ch.enabled && ch.set;
+      let target = ch.target || "not set";
+      if (key === "email" && !alerts.emailConfigured) target = "email delivery not set up";
+      if (locked) target = "Pro feature";
+      rows.push(`<li class="${on ? "" : "pending"}${locked ? " locked" : ""}">
+        <span class="ch-ico ${key === "email" ? "mail" : key === "app" ? "app" : "slack"}">${CH_ICON[key]}</span>
+        <div><b>${key === "email" ? "Email" : key === "slack" ? "Slack" : "Discord"}</b><span>${esc(target)}</span></div>
+        ${locked ? '<span class="pro-mini">PRO</span>' : on ? '<i class="tick">✓</i>' : '<i class="tick">·</i>'}</li>`);
+    }
+    rows.push(`<li><span class="ch-ico app">${CH_ICON.app}</span>
+      <div><b>In-app</b><span>This dashboard</span></div><i class="tick">✓</i></li>`);
+    $("#chlist").innerHTML = rows.join("");
+
+    const ch = alerts.channels || {};
+    $("#slackUrl").placeholder = (ch.slack && ch.slack.target) || "https://hooks.slack.com/services/…";
+    $("#discordUrl").placeholder = (ch.discord && ch.discord.target) || "https://discord.com/api/webhooks/…";
+    $("#alertEmail").placeholder = (ch.email && ch.email.target) || "you@studio.com";
+    const events = alerts.events || [];
+    $("#evFirst").checked = events.includes("first_open");
+    $("#evOpen").checked = events.includes("open");
+    $("#evReading").checked = events.includes("reading");
+    $("#alertForm").classList.toggle("locked", !alerts.emailConfigured && !pro && false);
+    $("#alertFine").textContent = pro
+      ? "Alerts fire within a second of the open."
+      : "Email is included on Free; Slack and Discord are Pro.";
+  }
+
+  async function saveAlerts() {
+    const patch = {
+      events: [
+        $("#evFirst").checked ? "first_open" : null,
+        $("#evOpen").checked ? "open" : null,
+        $("#evReading").checked ? "reading" : null,
+      ].filter(Boolean),
+    };
+    const slack = $("#slackUrl").value.trim();
+    const discord = $("#discordUrl").value.trim();
+    const email = $("#alertEmail").value.trim();
+    if (slack) patch.slack = { url: slack, enabled: true };
+    if (discord) patch.discord = { url: discord, enabled: true };
+    if (email) patch.email = { to: email, enabled: true };
+    try {
+      const data = await api("/api/alerts", { method: "POST", json: patch });
+      renderChannels(data);
+      $("#slackUrl").value = "";
+      $("#discordUrl").value = "";
+      $("#alertEmail").value = "";
+      $("#alertFine").textContent = "Saved. Every open now goes where you said.";
+      toast("Alert channels saved", "Send a test to be sure it lands.");
+    } catch (err) {
+      const msg = (err.data && err.data.error) || "Couldn't save that.";
+      $("#alertFine").textContent = msg.replace(/_/g, " ");
+      toast("Alert channel rejected", msg.replace(/_/g, " "));
+    }
+  }
+
+  async function testAlerts() {
+    try {
+      const data = await api("/api/alerts/test", { method: "POST", json: {} });
+      const txt = (data.results || []).map((r) =>
+        `${r.channel}: ${r.status === "sent" ? "sent" : r.status + " (" + (r.detail || "") + ")"}`).join(" · ");
+      $("#alertFine").textContent = txt || "No channel is enabled yet.";
+      toast(data.ok ? "Test alert sent" : "Test alert failed", txt.slice(0, 90));
+    } catch (err) {
+      toast("Couldn't send a test", "Try again in a moment.");
+    }
+  }
+
+  async function upgrade() {
+    try {
+      const data = await api("/api/checkout", { method: "POST", json: { period: "monthly" } });
+      if (data.url) { window.open(data.url, "_blank", "noopener"); return; }
+    } catch (err) {
+      const msg = (err.data && err.data.message) || "Checkout is not open yet.";
+      toast("Checkout isn't open yet", msg);
+      $("#keyRow").hidden = false;
+      $("#keyInput").focus();
+    }
+  }
+
+  async function activateKey() {
+    const key = $("#keyInput").value.trim().toUpperCase();
+    if (!key) { $("#keyInput").focus(); return; }
+    if (!identity.ws) { identity.ws = newWorkspace(); saveIdentity(); }
+    $("#keyApply").disabled = true;
+    try {
+      await api("/api/license/activate", { method: "POST", json: { key, workspace: identity.ws } });
+      identity.key = key;
+      saveIdentity();
+      $("#keyRow").hidden = true;
+      toast("Pro activated", "This workspace is now unlimited.");
+      await load();
+    } catch (err) {
+      const msg = (err.data && err.data.message) || "That key didn't work.";
+      $("#planFine").textContent = msg;
+      toast("License not activated", msg);
+    } finally {
+      $("#keyApply").disabled = false;
+    }
+  }
+
+  async function exportCsv() {
+    const token = state.target || "";
+    try {
+      const res = await fetch("/api/export.csv" + (token ? "?token=" + encodeURIComponent(token) : ""),
+                              { headers: withHeaders() });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        toast("CSV export is Pro", data.error === "pro_required" ? "Upgrade to export every open." : "Try again.");
+        return;
+      }
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `docpulse-${token || "all"}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch {
+      toast("Export failed", "Try again in a moment.");
+    }
+  }
+
   /* ----------------------------------------------------------------- boot */
 
   async function load() {
-    const [stats, events] = await Promise.all([
-      fetch("/api/stats").then((r) => r.json()),
-      fetch("/api/events").then((r) => r.json()),
+    const [cfg, stats, events, alerts] = await Promise.all([
+      api("/api/config"),
+      api("/api/stats"),
+      api("/api/events"),
+      api("/api/alerts"),
     ]);
+    state.cfg = cfg;
     state.stats = stats;
     state.links = stats.links;
     state.events = events.events || [];
@@ -399,6 +645,8 @@
     renderTable();
     renderFeed();
     renderPlaces(stats.regions);
+    renderPlan(cfg);
+    renderChannels(alerts);
   }
 
   /* ----------------------------------------------------------------- wire */
@@ -429,14 +677,15 @@
     setTimeout(() => { $("#drawerCopy").textContent = "Copy"; }, 1600);
   });
   $("#drawerNudge").addEventListener("click", () => {
-    toast("Nudge draft saved", "Prototype build — nothing was sent.");
+    toast("Nudge saved as a draft", "Nothing is sent until you copy it out.");
   });
+  $("#drawerCsv").addEventListener("click", exportCsv);
 
   $("#simulate").addEventListener("click", async () => {
     $("#simulate").disabled = true;
     try {
-      await fetch("/api/simulate", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-    } catch { toast("Demo server not reachable", "Start it with python3 web/server.py"); }
+      await api("/api/simulate", { method: "POST", json: {} });
+    } catch { toast("DocPulse is not reachable", "Check the connection and try again."); }
     setTimeout(() => { $("#simulate").disabled = false; }, 700);
   });
 
@@ -455,20 +704,24 @@
     $("#mCreate").disabled = true;
     $("#mCreate").textContent = "Creating…";
     try {
-      const res = await fetch("/api/links", {
+      const data = await api("/api/links", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ docUrl: url, client: client || url.replace(/^https?:\/\//, "").slice(0, 40),
-                               docTitle: client || "Untitled document",
-                               notify: { email: $("#mAlert").checked, slack: true } }),
+        json: { docUrl: url, client: client || url.replace(/^https?:\/\//, "").slice(0, 40),
+                docTitle: client || "Untitled document",
+                notify: { email: $("#mAlert").checked, slack: true } },
       });
-      const data = await res.json();
       $("#mLink").textContent = data.link.shortUrl.replace(/^https?:\/\//, "");
       $("#mOut").hidden = false;
       await load();
       toast("Tracked link created", "Paste it instead of the raw document.");
-    } catch {
-      toast("Couldn't create the link", "Is the demo server running?");
+    } catch (err) {
+      if (err.status === 402) {
+        toast("Free plan is full", "3 live links. Upgrade or delete one to send more.");
+        $("#keyRow").hidden = false;
+        await load();
+      } else {
+        toast("Couldn't create the link", "Check the connection and try again.");
+      }
     } finally {
       $("#mCreate").disabled = false;
       $("#mCreate").textContent = "Create tracked link";
@@ -481,6 +734,17 @@
     setTimeout(() => { $("#mCopy").textContent = "Copy"; }, 1500);
   });
 
+  // plan + alert channels
+  $("#upgradeBtn").addEventListener("click", upgrade);
+  $("#keyBtn").addEventListener("click", () => {
+    $("#keyRow").hidden = !$("#keyRow").hidden;
+    if (!$("#keyRow").hidden) $("#keyInput").focus();
+  });
+  $("#keyApply").addEventListener("click", activateKey);
+  $("#keyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") activateKey(); });
+  $("#alertSave").addEventListener("click", saveAlerts);
+  $("#alertTest").addEventListener("click", testAlerts);
+
   // nav items that are anchors only in the demo
   $$('.nav-item[href^="#"]').forEach((a) => a.addEventListener("click", (e) => {
     const id = a.getAttribute("href").slice(1);
@@ -492,8 +756,10 @@
     }
   }));
 
-  window.DocPulseDash = { state, load, openDrawer, closeDrawer, render: () => { renderKpis(state.stats); renderTable(); } };
+  window.DocPulseDash = { state, load, openDrawer, closeDrawer, identity,
+                          render: () => { renderKpis(state.stats); renderTable(); } };
 
+  loadIdentity();
   load()
     .then(connect)
     .catch((err) => {
