@@ -28,10 +28,14 @@ subscription -> same key, forever, on every host. A key can be activated on
 
 Providers
 ---------
+`creem`          Creem — `creem-signature: <hex>`, HMAC-SHA256 of the raw body.
+                 Events: checkout.completed, subscription.active/paid/canceled/
+                 expired/…. `metadata.workspace` set at checkout comes back on the
+                 subscription, so Pro turns on by itself. Chosen provider: the
+                 lowest take rate (3.9% + $0.40), Korea payouts, individuals.
 `paddle`         Paddle Billing — `Paddle-Signature: ts=…;h1=…`, HMAC-SHA256 over
                  `"{ts}:{raw_body}"`. Events: subscription.*, transaction.*.
-                 `custom_data.workspace` set at checkout ties the subscription to
-                 the workspace that pressed Upgrade, so Pro turns on by itself.
+                 Kept as a second route: same `custom_data.workspace` idea.
 `lemonsqueezy`   kept for stores that already exist there (`X-Signature`, hex
                  HMAC-SHA256 of the raw body). New stores cannot sign up any more.
 """
@@ -279,6 +283,74 @@ class Billing:
             return True, "ignored"
         return True, "ignored"
 
+    def apply_creem_event(self, event, raw=b"", secret=None):
+        """Verify + apply one Creem webhook. Returns (ok, detail).
+
+        Creem signs the raw body only — `creem-signature` is the hex HMAC-SHA256
+        of those bytes — so a re-serialised payload fails, which is the point.
+        """
+        secret = secret or os.environ.get("CREEM_WEBHOOK_SECRET") or ""
+        if not secret:
+            return False, "no_webhook_secret"
+        if not verify_creem_signature(raw, event.get("_signature", ""), secret):
+            return False, "bad_signature"
+        # Creem sends `eventType`; accept `event_type` too so a dashboard resend
+        # or a proxy that renames the key does not silently drop the event.
+        etype = (event.get("eventType") or event.get("event_type") or "").strip()
+        obj = event.get("object") or {}
+        eid = str(event.get("id") or "")
+        if self._seen(eid):
+            return True, "duplicate"
+
+        if etype == "checkout.completed":
+            sub = obj.get("subscription") or {}
+            meta = obj.get("metadata") or sub.get("metadata") or {}
+            if not isinstance(sub, dict) or not sub.get("id"):
+                # a one-time order: nothing recurring to entitle, so nothing to do
+                return True, "ignored"
+            self._upsert(self._creem_sub(sub, etype, meta))
+            return True, "subscription"
+
+        if etype.startswith("subscription."):
+            if not isinstance(obj, dict) or not obj.get("id"):
+                return True, "ignored"
+            self._upsert(self._creem_sub(obj, etype, obj.get("metadata")))
+            return True, "subscription"
+
+        return True, "ignored"
+
+    @staticmethod
+    def _creem_sub(sub, etype, metadata=None):
+        """Creem's subscription object -> the record `_upsert` / `summary` read."""
+        customer = sub.get("customer")
+        customer = customer if isinstance(customer, dict) else {"id": customer}
+        product = sub.get("product")
+        product = product if isinstance(product, dict) else {"id": product}
+        item = (sub.get("items") or [{}])
+        item = item[0] if item and isinstance(item[0], dict) else {}
+        period_end = sub.get("current_period_end_date") or sub.get("current_period_end")
+        status = (sub.get("status") or "active").strip().lower()
+        # `subscription.paid` is the event to trust for access; its payload always
+        # carries status "active", but guard against an out-of-order delivery.
+        if etype == "subscription.paid" and status in ("", "past_due"):
+            status = "active"
+        return {
+            "id": sub.get("id"),
+            "provider": "creem",
+            "status": status,
+            "customerId": customer.get("id"),
+            "email": customer.get("email"),
+            "productId": product.get("id"),
+            "priceId": item.get("price_id"),
+            "quantity": item.get("units") or sub.get("units"),
+            "customData": dict(metadata or {}) or None,
+            "renewsAt": period_end,
+            "endsAt": period_end,
+            "cancelAt": sub.get("canceled_at"),
+            "startedAt": sub.get("created_at") or sub.get("current_period_start_date"),
+            "providerEvent": etype,
+        }
+
     def apply_lemonsqueezy_event(self, event, raw=b"", secret=None):
         secret = secret or os.environ.get("LEMONSQUEEZY_WEBHOOK_SECRET") or ""
         if not secret:
@@ -436,6 +508,19 @@ def verify_ls_signature(raw, header, secret):
     return hmac.compare_digest(expected, str(header).strip().lower())
 
 
+def verify_creem_signature(raw, header, secret):
+    """`creem-signature: <hex hmac-sha256 of the raw body>` — no timestamp."""
+    if not header or not secret:
+        return False
+    expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, str(header).strip().lower())
+
+
+def sign_creem(raw, secret):
+    """Used by tools/test_billing.py and by hand when replaying a webhook."""
+    return hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+
+
 def sign_paddle(raw, secret, ts=None):
     """Used by tools/test_billing.py and by hand when testing a webhook."""
     ts = str(int(ts or _now()))
@@ -448,18 +533,63 @@ def sign_paddle(raw, secret, ts=None):
 # --------------------------------------------------------------------------- #
 
 PADDLE_API = os.environ.get("PADDLE_API_BASE") or "https://api.paddle.com"
+CREEM_API = os.environ.get("CREEM_API_BASE") or "https://api.creem.io"
+# Where Creem sends the customer after paying. The dashboard reads ?upgraded=1 and
+# re-reads /api/license, which the webhook has already flipped to Pro.
+CREEM_SUCCESS_URL = os.environ.get("CREEM_SUCCESS_URL") or "https://getdocpulse.com/app?upgraded=1"
+
+
+def _creem_checkout(api_key, product_id, workspace, period):
+    """POST /v1/checkouts on Creem; returns the hosted checkout URL or None.
+
+    `metadata.workspace` is the whole trick: Creem copies checkout metadata onto
+    the subscription it creates, so the webhook knows which browser to upgrade
+    without asking the buyer to type a license key.
+    """
+    body = json.dumps({
+        "product_id": product_id,
+        "request_id": "%s-%s-%d" % (workspace[:40], period, int(_now())),
+        "success_url": CREEM_SUCCESS_URL,
+        "metadata": {"workspace": workspace[:40]},
+    }).encode()
+    req = urllib.request.Request(
+        CREEM_API.rstrip("/") + "/v1/checkouts", data=body, method="POST",
+        headers={"x-api-key": api_key, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = json.loads(r.read().decode())
+        url = (data.get("checkout_url")
+               or (data.get("checkout") or {}).get("url")
+               or (data.get("data") or {}).get("checkout_url"))
+        if url:
+            return url
+        print("  billing: creem checkout returned no url (%s)"
+              % json.dumps(data)[:120])
+    except (urllib.error.URLError, urllib.error.HTTPError, ValueError, OSError) as e:
+        detail = getattr(e, "code", None) or str(e)[:60]
+        print("  billing: creem checkout failed (%s) — falling back" % detail)
+    return None
 
 
 def checkout_url(workspace, period="monthly"):
     """Where an Upgrade button should send this workspace.
 
     Returns (url, source) or (None, reason). In order of preference:
-      1. a Paddle transaction created here, carrying `custom_data.workspace`, so
-         the webhook upgrades exactly this workspace with no key entry;
-      2. a static hosted checkout URL from the environment (the customer then
+      1. a Creem checkout carrying `metadata.workspace`, so the webhook upgrades
+         exactly this workspace with no key entry (the chosen provider);
+      2. a Paddle transaction carrying `custom_data.workspace` (second route,
+         kept because the code and tests around it already work);
+      3. a static hosted checkout URL from the environment (the customer then
          activates with the license key);
-      3. nothing configured — the caller shows "checkout opens soon".
+      4. nothing configured — the caller shows "checkout opens soon".
     """
+    creem_key = os.environ.get("CREEM_API_KEY") or ""
+    creem_product = os.environ.get("CREEM_PRODUCT_ID_PRO_YEARLY" if period == "yearly"
+                                    else "CREEM_PRODUCT_ID_PRO") or ""
+    if creem_key and creem_product:
+        url = _creem_checkout(creem_key, creem_product, workspace, period)
+        if url:
+            return url, "creem"
     key = os.environ.get("PADDLE_API_KEY") or ""
     price = os.environ.get("PADDLE_PRICE_ID_PRO_YEARLY" if period == "yearly"
                            else "PADDLE_PRICE_ID_PRO") or ""

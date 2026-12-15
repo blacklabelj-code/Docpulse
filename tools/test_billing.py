@@ -52,6 +52,7 @@ import notify   # noqa: E402
 
 PADDLE_SECRET = "whsec_test_paddle"
 LS_SECRET = "ls_test_secret"
+CREEM_SECRET = "whsec_test_creem"
 ADMIN_TOKEN = "adm_test_token"
 
 RESULTS = []
@@ -125,6 +126,57 @@ class Receiver:
 RECV = Receiver()
 
 
+class FakeCreem:
+    """Stand-in for POST https://api.creem.io/v1/checkouts — records the request,
+    answers with a hosted checkout URL, so the checkout path is exercised for real
+    without a Creem account."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.bodies = []
+        self.checkout_url = "https://checkout.creem.io/test/ch_" + uuid.uuid4().hex[:10]
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(n) if n else b""
+                try:
+                    payload = json.loads(raw.decode() or "{}")
+                except Exception:
+                    payload = {}
+                with outer.lock:
+                    outer.bodies.append({"path": self.path, "payload": payload,
+                                         "key": self.headers.get("x-api-key") or ""})
+                body = json.dumps({"id": "ch_test", "checkout_url": outer.checkout_url,
+                                   "status": "pending"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.httpd.daemon_threads = True
+        self.port = self.httpd.server_address[1]
+        self.base = f"http://127.0.0.1:{self.port}"
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def take(self):
+        with self.lock:
+            got = list(self.bodies)
+            self.bodies = []
+        return got
+
+
+CREEM_API = FakeCreem()
+
+
 # --------------------------------------------------------------------------- #
 #  the server under test
 # --------------------------------------------------------------------------- #
@@ -139,6 +191,7 @@ class Server:
             "DOCPULSE_PUBLIC_BASE": f"http://127.0.0.1:{self.port}",
             "PADDLE_WEBHOOK_SECRET": PADDLE_SECRET,
             "LEMONSQUEEZY_WEBHOOK_SECRET": LS_SECRET,
+            "CREEM_WEBHOOK_SECRET": CREEM_SECRET,
             "DOCPULSE_ADMIN_TOKEN": ADMIN_TOKEN,
             "DOCPULSE_ALLOW_PRIVATE_WEBHOOKS": "1",
             "DOCPULSE_ALLOW_HTTP_WEBHOOKS": "1",
@@ -148,7 +201,8 @@ class Server:
             "DOCPULSE_ALERT_TIMEOUT": "4",
         })
         for key in ("CHECKOUT_URL_PRO", "CHECKOUT_URL_PRO_YEARLY", "PADDLE_API_KEY",
-                    "PADDLE_PRICE_ID_PRO", "SMTP_HOST"):
+                    "PADDLE_PRICE_ID_PRO", "SMTP_HOST", "CREEM_API_KEY",
+                    "CREEM_PRODUCT_ID_PRO", "CREEM_PRODUCT_ID_PRO_YEARLY", "CREEM_API_BASE"):
             env.pop(key, None)
         env.update(extra_env or {})
         self.proc = subprocess.Popen(
@@ -237,6 +291,64 @@ def post_paddle(srv, event, secret=PADDLE_SECRET, sig=None):
                     headers={"Paddle-Signature": header, "Content-Type": "application/json"})
 
 
+def creem_subscription(sub_id, status="active", period_end=None, metadata=None, email=None,
+                       canceled_at=None):
+    return {
+        "id": sub_id,
+        "object": "subscription",
+        "product": {"id": "prod_test", "object": "product", "name": "DocPulse Pro"},
+        "customer": {"id": "cust_test", "object": "customer", "email": email,
+                     "country": "US"},
+        "items": [{"object": "subscription_item", "id": "sitem_test", "product_id": "prod_test",
+                   "price_id": "pprice_test", "units": 1}],
+        "collection_method": "charge_automatically",
+        "status": status,
+        "current_period_start_date": iso_in(-86400 * 5),
+        "current_period_end_date": period_end or iso_in(86400 * 25),
+        "canceled_at": canceled_at,
+        "created_at": iso_in(-86400 * 5),
+        "metadata": metadata or {},
+        "mode": "test",
+    }
+
+
+def creem_checkout_event(sub_id, ws=None, email=None, event_id=None, with_subscription=True):
+    """The `checkout.completed` shape Creem documents (subscription + metadata)."""
+    sub = creem_subscription(sub_id, metadata={"workspace": ws} if ws else {}, email=email)
+    obj = {
+        "id": "ch_" + uuid.uuid4().hex[:12],
+        "object": "checkout",
+        "request_id": "req_" + uuid.uuid4().hex[:8],
+        "status": "completed",
+        "order": {"object": "order", "id": "ord_test", "amount": 1900, "currency": "USD",
+                  "status": "paid", "type": "recurring"},
+        "product": {"id": "prod_test", "object": "product", "name": "DocPulse Pro",
+                    "price": 1900, "currency": "USD", "billing_type": "recurring"},
+        "customer": {"id": "cust_test", "object": "customer", "email": email, "country": "US"},
+        "metadata": {"workspace": ws} if ws else {},
+        "mode": "test",
+    }
+    if with_subscription:
+        obj["subscription"] = sub
+    return {"id": event_id or "evt_" + uuid.uuid4().hex[:16], "eventType": "checkout.completed",
+            "created_at": int(time.time() * 1000), "object": obj}
+
+
+def creem_sub_event(etype, sub_id, status="active", ws=None, period_end=None, event_id=None,
+                    email=None):
+    return {"id": event_id or "evt_" + uuid.uuid4().hex[:16], "eventType": etype,
+            "created_at": int(time.time() * 1000),
+            "object": creem_subscription(sub_id, status=status, period_end=period_end,
+                                         metadata={"workspace": ws} if ws else {}, email=email)}
+
+
+def post_creem(srv, event, secret=CREEM_SECRET, sig=None, raw=None):
+    raw = raw if raw is not None else json.dumps(event).encode()
+    header = sig if sig is not None else billing.sign_creem(raw, secret)
+    return srv.call("POST", "/api/webhooks/creem", body=raw,
+                    headers={"creem-signature": header, "Content-Type": "application/json"})
+
+
 def ws_headers(ws, key=None):
     h = {"X-DocPulse-Workspace": ws}
     if key:
@@ -277,6 +389,8 @@ def run():
         check("config reports the price and that checkout is not connected yet",
               status == 200 and cfg["price"]["monthly"] == 19 and cfg["checkout"]["ready"] is False,
               json.dumps(cfg["checkout"]))
+        check("config lists creem as a configured webhook provider",
+              "creem" in cfg["checkout"]["providers"], json.dumps(cfg["checkout"]["providers"]))
 
         status, body, _ = srv.call("POST", "/api/checkout", body={"period": "monthly"},
                                    headers=ws_headers(ws))
@@ -350,6 +464,72 @@ def run():
         status, body, _ = post_paddle(srv, event)  # same event id again
         check("replaying the same webhook event changes nothing", status == 200 and body["detail"] == "duplicate",
               body.get("detail"))
+
+        # ---- Creem (the chosen provider)
+        creem_sub = "sub_" + uuid.uuid4().hex[:10]
+        ws_creem = "ws_creem_" + uuid.uuid4().hex[:6]
+        creem_evt = creem_checkout_event(creem_sub, ws=ws_creem, email="creem@studio.test")
+        status, body, _ = post_creem(srv, creem_evt, sig="deadbeef")
+        check("a forged creem-signature is refused", status == 401, f'{status} {body.get("detail")}')
+
+        # signed over one body, delivered with another — the tampered case
+        raw_signed = json.dumps(creem_evt).encode()
+        raw_tampered = json.dumps({**creem_evt, "id": "evt_tampered"}).encode()
+        status, body, _ = post_creem(srv, {**creem_evt, "id": "evt_tampered"}, raw=raw_tampered,
+                                    sig=billing.sign_creem(raw_signed, CREEM_SECRET))
+        check("a creem signature that does not match the body is refused",
+              status == 401, f'{status} {body.get("detail")}')
+
+        status, body, _ = post_creem(srv, creem_evt)
+        check("a signed creem checkout.completed is accepted",
+              status == 200 and body.get("detail") == "subscription",
+              f'{status} {body.get("detail")}')
+
+        status, lic, _ = srv.call("GET", "/api/license", headers=ws_headers(ws_creem))
+        sub_info = lic.get("subscription") or {}
+        check("the workspace in Creem's checkout metadata turns Pro by itself",
+              status == 200 and lic["plan"] == "pro" and sub_info.get("provider") == "creem"
+              and sub_info.get("status") == "active",
+              f'{lic["plan"]} · {sub_info.get("provider")}/{sub_info.get("status")} · ends {sub_info.get("endsAt")}')
+
+        status, body, _ = new_link(srv, ws_creem, client="Creem Pro Co")
+        check("a Creem-paid workspace has no link cap", status == 201, str(status))
+
+        status, body, _ = post_creem(srv, creem_evt)
+        check("replaying the same creem event id changes nothing",
+              status == 200 and body.get("detail") == "duplicate", body.get("detail"))
+
+        status, body, _ = post_creem(srv, creem_sub_event("subscription.paid", creem_sub,
+                                                          ws=ws_creem, email="creem@studio.test"))
+        status, lic, _ = srv.call("GET", "/api/license", headers=ws_headers(ws_creem))
+        check("a creem renewal (subscription.paid) keeps Pro and moves the period end",
+              lic["plan"] == "pro" and (lic.get("subscription") or {}).get("status") == "active",
+              f'{lic["plan"]} · {(lic.get("subscription") or {}).get("renewsAt")}')
+
+        status, body, _ = post_creem(srv, creem_sub_event("subscription.canceled", creem_sub, status="canceled",
+                                                          ws=ws_creem, period_end=iso_in(86400 * 6)))
+        status, lic, _ = srv.call("GET", "/api/license", headers=ws_headers(ws_creem))
+        check("a creem cancellation keeps Pro until the paid period ends",
+              lic["plan"] == "pro" and (lic.get("subscription") or {}).get("status") == "canceled",
+              f'{lic["plan"]} · {(lic.get("subscription") or {}).get("status")} · ends {(lic.get("subscription") or {}).get("endsAt")}')
+
+        status, body, _ = post_creem(srv, creem_sub_event("subscription.expired", creem_sub, status="expired",
+                                                          ws=ws_creem, period_end=iso_in(-120)))
+        status, lic, _ = srv.call("GET", "/api/license", headers=ws_headers(ws_creem))
+        check("a creem subscription that expired drops the workspace back to Free",
+              lic["plan"] == "free",
+              f'{lic["plan"]} · {(lic.get("subscription") or {}).get("status")}')
+
+        ws_creem2 = "ws_creemnone_" + uuid.uuid4().hex[:5]
+        status, body, _ = post_creem(srv, creem_checkout_event("sub_" + uuid.uuid4().hex[:8]))
+        status, lic, _ = srv.call("GET", "/api/license", headers=ws_headers(ws_creem2))
+        check("a creem checkout with no workspace metadata upgrades nobody",
+              status == 200 and lic["plan"] == "free", f'{status} · {lic["plan"]}')
+
+        one_time = creem_checkout_event("", with_subscription=False)
+        status, body, _ = post_creem(srv, one_time)
+        check("a one-time Creem order is acknowledged and ignored (nothing recurring to grant)",
+              status == 200 and body.get("detail") == "ignored", body.get("detail"))
 
         # ---- license key + seats
         status, admin, _ = srv.call("GET", "/api/admin/subscriptions",
@@ -531,6 +711,50 @@ def run():
         check("config then reports checkout as ready", cfg["checkout"]["ready"] is True)
     finally:
         srv3.stop()
+
+    # ---- Creem checkout creation, against a stand-in for api.creem.io
+    srv4 = Server(tmp, {"CREEM_API_KEY": "creem_test_key", "CREEM_PRODUCT_ID_PRO": "prod_test_monthly",
+                       "CREEM_PRODUCT_ID_PRO_YEARLY": "prod_test_yearly",
+                       "CREEM_API_BASE": CREEM_API.base})
+    try:
+        CREEM_API.take()
+        status, body, _ = srv4.call("POST", "/api/checkout", body={"period": "monthly"},
+                                    headers=ws_headers(ws))
+        check("with a Creem key the Upgrade button returns a real Creem checkout URL",
+              status == 200 and body.get("url") == CREEM_API.checkout_url and body.get("source") == "creem",
+              f'{status} {body.get("source")} {body.get("url")}')
+        sent = CREEM_API.take()
+        payload = (sent[0]["payload"] if sent else {})
+        check("the Creem checkout call carries the monthly product, the API key and the workspace",
+              bool(sent) and sent[0]["path"] == "/v1/checkouts" and sent[0]["key"] == "creem_test_key"
+              and payload.get("product_id") == "prod_test_monthly"
+              and (payload.get("metadata") or {}).get("workspace") == ws,
+              json.dumps(payload)[:160])
+        status, body, _ = srv4.call("POST", "/api/checkout", body={"period": "yearly"},
+                                    headers=ws_headers(ws))
+        sent = CREEM_API.take()
+        check("the yearly Upgrade sends the yearly product id",
+              status == 200 and (sent[0]["payload"].get("product_id") if sent else None) == "prod_test_yearly",
+              (sent[0]["payload"].get("product_id") if sent else "no request"))
+        status, cfg, _ = srv4.call("GET", "/api/config")
+        check("config reports checkout ready once the Creem key is in place",
+              cfg["checkout"]["ready"] is True and "creem" in cfg["checkout"]["providers"],
+              json.dumps(cfg["checkout"]))
+    finally:
+        srv4.stop()
+
+    # ---- the legal pages are served from the product's own domain
+    srv5 = Server(tmp)
+    try:
+        for path in ("/terms", "/privacy", "/refunds"):
+            status, page, _ = srv5.call("GET", path)
+            check(f"{path} is served on the site itself, not a github.io page",
+                  status == 200 and "MoaTools" in page and "DocPulse" in page,
+                  f"{status} · {len(page)} bytes")
+        status, page, _ = srv5.call("GET", "/terms")
+        check("the terms name the merchant of record", "Creem" in page, "MoR named")
+    finally:
+        srv5.stop()
 
     shutil.rmtree(tmp, ignore_errors=True)
 

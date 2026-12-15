@@ -25,7 +25,8 @@ Paid plans (`billing.py`, `notify.py`)
 *   `GET  /api/license`              this workspace's plan, seats, subscription
 *   `POST /api/license/activate`     redeem `DP-XXXXX-XXXXX-XXXXX` on a workspace
 *   `POST /api/license/deactivate`   release the seat
-*   `POST /api/webhooks/paddle`      signature-verified subscription lifecycle
+*   `POST /api/webhooks/creem`        signature-verified subscription lifecycle (chosen provider)
+*   `POST /api/webhooks/paddle`      second route, same idea
 *   `POST /api/webhooks/lemonsqueezy` legacy stores (signature-verified)
 *   `GET/POST /api/alerts`           Slack / Discord / email targets for a workspace
 *   `POST /api/alerts/test`          send a test alert to every enabled channel
@@ -106,6 +107,21 @@ LICENSE_HEADER = "X-DocPulse-License"
 PRICE_MONTHLY = 19
 PRICE_YEARLY = 180
 
+# The legal pages live in store/ (the same files the store submission ships) and are
+# served from the product's own domain: Creem's account review requires the Terms,
+# Privacy and Refund pages to be reachable on the custom domain, not on a
+# github.io subdomain.
+LEGAL_PAGES = {
+    "/terms": "terms.html",
+    "/terms.html": "terms.html",
+    "/privacy": "privacy-policy.html",
+    "/privacy-policy": "privacy-policy.html",
+    "/privacy-policy.html": "privacy-policy.html",
+    "/refunds": "refund-policy.html",
+    "/refund-policy": "refund-policy.html",
+    "/refund-policy.html": "refund-policy.html",
+}
+
 # --------------------------------------------------------------------------- #
 #  time helpers
 # --------------------------------------------------------------------------- #
@@ -134,10 +150,13 @@ def csv_cell(value):
 
 def checkout_ready():
     return bool(os.environ.get("CHECKOUT_URL_PRO") or os.environ.get("CHECKOUT_URL_PRO_YEARLY")
+                or (os.environ.get("CREEM_API_KEY") and os.environ.get("CREEM_PRODUCT_ID_PRO"))
                 or (os.environ.get("PADDLE_API_KEY") and os.environ.get("PADDLE_PRICE_ID_PRO")))
 
 
 def provider_configured(name):
+    if name == "creem":
+        return bool(os.environ.get("CREEM_WEBHOOK_SECRET"))
     if name == "paddle":
         return bool(os.environ.get("PADDLE_WEBHOOK_SECRET"))
     if name == "lemonsqueezy":
@@ -957,7 +976,8 @@ class Handler(BaseHTTPRequestHandler):
                           "currency": "USD", "yearlyMonthly": round(PRICE_YEARLY / 12, 2)},
                 "freeLinks": FREE_LINKS,
                 "checkout": {"ready": checkout_ready(),
-                             "providers": [p for p in ("paddle",) if provider_configured(p)]},
+                             "providers": [p for p in ("creem", "paddle")
+                                           if provider_configured(p)]},
                 "alerts": {"emailConfigured": notify.email_configured(),
                            "channels": ["slack", "discord", "email"],
                            "proChannels": ["slack", "discord"]},
@@ -1220,7 +1240,10 @@ class Handler(BaseHTTPRequestHandler):
             event = json.loads(raw.decode("utf-8") or "{}")
         except Exception:
             return self._json({"ok": False, "error": "bad_json"}, 400)
-        if path == "/api/webhooks/paddle":
+        if path == "/api/webhooks/creem":
+            event["_signature"] = self.headers.get("creem-signature") or ""
+            ok, why = BILLING.apply_creem_event(event, raw)
+        elif path == "/api/webhooks/paddle":
             event["_signature"] = self.headers.get("Paddle-Signature") or ""
             ok, why = BILLING.apply_paddle_event(event, raw)
         elif path == "/api/webhooks/lemonsqueezy":
@@ -1244,6 +1267,10 @@ class Handler(BaseHTTPRequestHandler):
             full = os.path.normpath(os.path.join(ext_root, path[len("/extension/"):]))
             root = ext_root
         else:
+            if path in LEGAL_PAGES:
+                store_root = os.path.normpath(os.path.join(WEB, "..", "store"))
+                return self.send_file(os.path.join(store_root, LEGAL_PAGES[path]),
+                                      store_root, path)
             if path == "/demo":
                 self.send_response(302)
                 self.send_header("Location", "/demo/")
@@ -1264,6 +1291,10 @@ class Handler(BaseHTTPRequestHandler):
                 rel = path.lstrip("/")
             full = os.path.normpath(os.path.join(WEB, rel))
             root = WEB
+        return self.send_file(full, root, path)
+
+    def send_file(self, full, root, path):
+        full = os.path.normpath(full)
         if not full.startswith(root) or not os.path.isfile(full):
             return self._text("<!doctype html><meta charset=utf-8><title>Not found</title>"
                               "<body style='font:15px system-ui;padding:40px'>404 — "
@@ -1297,7 +1328,7 @@ def main():
     print(f"DocPulse demo  ·  http://{HOST}:{args.port}  ·  {len(STORE.links)} proposals, "
           f"{len(STORE.views)} opens seeded")
     print(f"  plans  checkout={'ready' if checkout_ready() else 'not configured'}  "
-          f"webhooks={'paddle' if provider_configured('paddle') else '-'}  "
+          f"webhooks={','.join(p for p in ('creem', 'paddle') if provider_configured(p)) or '-'}  "
           f"email={'on' if notify.email_configured() else 'off'}  "
           f"data={DATA_DIR or 'memory only'}")
     try:

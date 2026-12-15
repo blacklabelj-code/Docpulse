@@ -1,128 +1,133 @@
 # DocPulse — 결제 연결 가이드 (운영자용)
 
-이 문서는 DocPulse를 실제로 유료 판매하기 위해 **무엇을 어떤 순서로 연결하면 되는지**를 정리한 것입니다.
-코드는 이미 준비되어 있고, 결제 계정을 열고 환경변수 몇 개를 넣으면 바로 과금이 시작됩니다.
+DocPulse를 유료로 팔기 위해 **어떤 결제 계정을 어떻게 열고, 코드에 무엇을 넣으면 되는지** 정리한 문서입니다.
+코드는 이미 붙어 있고, 계정을 열어 환경변수 몇 개를 넣으면 바로 과금이 시작됩니다.
 
-- 제품: DocPulse (Chrome 확장 + 추적 링크 API)
-- 가격: **$19/월** · **$180/년** · Free 3개 링크
-- 코드: `web/billing.py`(구독·라이선스·웹훅), `web/notify.py`(알림 실발송), `web/server.py`(API)
-- 테스트: `python3 tools/test_billing.py` (49개), `python3 tools/verify.py` (82개)
+- 제품: DocPulse (Chrome 확장 + 추적 링크 API) · `https://getdocpulse.com`
+- 가격: **$19/월** · **$180/년** · Free 링크 3개
+- 코드: `web/billing.py`(구독·라이선스·웹훅), `web/notify.py`(알림), `web/server.py`(API)
+- 테스트: `python3 tools/test_billing.py` (69개), `python3 tools/verify.py` (82개)
 
 ---
 
-## 1. 왜 Lemon Squeezy가 아닌가
+## 1. 결론 — Creem으로 간다
 
-| 항목 | 사실 (확인 시점 2026-12) |
+| 항목 | Creem | Dodo Payments | 판정 |
+|---|---|---|---|
+| 개인(사업자 없이) 가입 | 가능 (KYC = 정부 발급 신분증, KYB 없음) | 가능 (Individual 계정 유형) | 둘 다 가능 |
+| 한국 판매자 | 지원 국가 143곳에 South Korea 포함 | 수용 국가 176곳에 Republic of Korea 포함 | 둘 다 가능 |
+| 거래 수수료 | **3.9% + $0.40** (국제 카드 추가료 없음) | 4% + $0.40, 구독 +0.5%, **비US 카드 +1.5%**(한국 판매자의 미국 고객 결제가 어느 쪽으로 분류되는지는 계정 개설 후 대시보드·지원팀으로 확인 필요) | **Creem** |
+| $19 1건 실수령 | **$17.86** (6.0%) | $17.75(6.6%) ~ $17.46(8.1%) — 위 분류에 따라 | **Creem** |
+| 정산 주기 | 매월 1일·15일 | 기본 격월(18일·다음달 4일), 주간은 요청 시 | Creem이 잦음 |
+| 최소 정산액 | **$50** | $100 (설정으로 $50까지) | **Creem** |
+| 정산 수수료 | $7 또는 1% 중 큰 금액 (은행 송금) / USDC 2% | 무료, 단 $1,000 미만이면 $5 / 현지 통화 로컬 이체가 안 열리면 USD SWIFT $25 | Dodo가 소액에 유리 |
+| 정산 계좌 명의 | KYC 이름과 일치해야 함(개인이면 개인 계좌) | 동일 규칙(신분증 국가가 자격 결정, 계좌 국가는 달라도 됨) | 동일 |
+| 웹훅 서명 | `creem-signature` = 본문 전체 HMAC-SHA256(hex) | Standard Webhooks(`webhook-id`/`-timestamp`/`-signature`, base64) | Creem이 단순 |
+| 자체 도메인 요구 | **필수** (github.io·vercel.app 등 불가) | 라이브 사이트 필수(도메인 규정은 명시 없음) | 둘 다 사이트 필요 |
+| 심사 기간 | 1~2영업일(최대 3) | 24~72영업시간 + 정산용 Monitoring Review 별도 | Creem이 짧음 |
+| 공개 약관에 실명 요구 | 없음 (MoR이 판매자) | 없음 (MoR이 판매자) | 공개물 개인정보 0 |
+
+**왜 Creem인가** — ①수수료가 실제로 제일 싸고(6.0%), 국제 카드 할증 항목 자체가 없습니다(미국 고객 상대라 할증이 붙기 쉬운 구조).
+②정산이 월 2회·최소 $50이라 첫 매출이 빨리 들어옵니다. ③서명 검증이 단순해 stdlib 코드로 끝납니다.
+④MoR이 판매자라 약관·영수증에 실명을 공개하지 않아도 됩니다(공개물에 개인정보를 올리지 않는다는 원칙과 일치).
+
+**Dodo를 쓰지 않은 이유** — 같은 $19를 팔면 Creem보다 0.6~2.1%p 더 떼고, 정산이 기본 격월이며, 정산 개시 전에
+Monitoring Review가 한 단계 더 있습니다. 다만 월 $100 수준에서는 정산 수수료($5 vs $7)가 그 차이를 거의 상쇄하므로,
+Creem 심사가 막히면 **2순위 후보로 그대로 쓸 수 있습니다**(코드는 Paddle 경로를 두 번째로 두었으니, Dodo로 갈 경우
+`billing.py`에 provider 하나를 더 붙이면 됩니다).
+
+**왜 Paddle·Lemon Squeezy가 아닌가**
+
+| 후보 | 사실 (확인 시점 2026-12-15) |
 |---|---|
-| Lemon Squeezy | **2026-11-16 신규 가입·스토어 개설 중단**, 2027-03-31 결제 처리 종료. 기존 스토어만 만료일까지 사용 가능 |
-| Stripe 직접 | 한국 소재 사업자는 계정 개설 불가 (지원국 51곳에 없음). Stripe Managed Payments도 KR 미포함 |
-| 결론 | 한국에서 정산받으려면 **MoR(Merchant of Record)** 서비스를 써야 함 |
+| Lemon Squeezy | 2026-11-16 신규 가입·스토어 개설 중단, 2027-03-31 결제 처리 종료. 기존 스토어만 만료일까지 사용 |
+| Stripe 직접 | 한국 소재 사업자는 계정 개설 불가(지원국 목록에 없음). Stripe Managed Payments도 KR 미포함 |
+| Paddle | 조건은 좋지만(5% + $0.50) 이용약관에 **판매자 법적 명칭** 표기를 요구해 공개물에 실명이 드러남 |
 
-## 2. 후보 비교 (각사 공식 가격·정산 페이지 기준, 2026-12)
+> 수수료·정산 조건은 바뀝니다. 판매 개시 직전에 각사 가격 페이지에서 한 번 더 확인하세요.
+> 위 숫자는 2026-12-15 확인값입니다.
 
-| 후보 | 수수료 | $19 판매 시 실수령 | 정산 | 장점 / 유의 |
-|---|---|---|---|---|
-| **Paddle** (권장) | 5% + $0.50 | 약 **$17.55** (7.6%) | 월 1회, 최소 $100, 은행 송금 또는 Payoneer | 2012년부터 운영, 구독·웹훅·고객 포털·세금 대행 완비. 일부 국가는 $15 SWIFT 수수료 가능 |
-| Creem | 3.9% + $0.40 | 약 $17.86 (6.0%) | KR 정산국 포함 | 가장 저렴하지만 서비스가 신생 |
-| Dodo Payments | 4% + $0.40 (+구독 0.5%) | 약 $17.75 | KR 포함 | 비US 카드 결제는 +1.5% |
-| Polar | 5% + $0.50 (Starter) | 약 $17.55 | KR 목록 포함 (Stripe Connect 경유) | 라이선스 키 기능 내장, KR 정산 경로는 지원팀 확인 필요 |
+---
 
-> 판매 개시 전에 최신 수수료를 반드시 재확인하세요. 위 숫자는 2026-12 확인값입니다.
+## 2. 코드에 이미 붙어 있는 것
 
-## 3. Paddle 기준 준비물 (심사 요건)
-
-Paddle은 "도메인 심사 → 사업자 확인 → 신원 확인" 3단계를 봅니다. **개인사업자(sole trader)는 사업자 확인 단계가 생략**됩니다.
-
-| 단계 | 필요한 것 | 현재 상태 |
-|---|---|---|
-| 도메인 심사 | HTTPS 사이트, 상품 설명, 가격, 주요 기능, **이용약관·환불정책·개인정보처리방침이 내비게이션에 노출**, 약관에 판매자 명칭 표기 | 사이트 라이브(`getdocpulse.com`). 약관·환불정책 초안은 `store/terms.html`, `store/refund-policy.html`에 있음 → **GitHub Pages(`Moatools-pages`)에 함께 올려야 링크가 열립니다** |
-| 신원 확인 | 정부 발급 신분증 + 주소 증빙 (Sumsub), 경우에 따라 짧은 라이브 셀피 | 계정 소유자가 직접 진행 |
-| 정산 | 은행 계좌 또는 Payoneer, 최소 $100부터 매월 지급 | 계좌 정보는 계정 소유자만 입력 |
-
-### 판매자 명칭 노출 문제 (결정 필요)
-- Paddle 도메인 심사는 약관 페이지에 **판매자의 법적 명칭**을 요구합니다.
-- 실명·기존 사업자 정보를 공개물에 올리지 않는다는 원칙과 충돌하므로, 다음 중 하나를 고릅니다.
-  1. 상호를 `모아툴즈`로 하는 **개인사업자 신규 등록**(홈택스 온라인, 무료) → 약관에는 상호만 표기, 실명은 Paddle KYC 내부에만 남음. (권장)
-  2. Creem / Dodo Payments처럼 표기 요건이 덜한 곳으로 먼저 결제를 열고, 매출이 확인되면 Paddle로 이동.
-- 어느 쪽이든 세무 신고 방식(수출 용역)은 세무 상담으로 확인하는 편이 안전합니다.
-
-## 4. 연결 순서 (계정이 생긴 뒤 15분)
-
-1. **Paddle 카탈로그에 상품·가격 생성**
-   - Product: `DocPulse Pro`, 두 개의 price: `$19 / month`, `$180 / year`.
-   - 각 price의 ID(`pri_…`)를 복사.
-2. **웹훅 만들기**
-   - URL: `https://getdocpulse.com/api/webhooks/paddle`
-   - 이벤트: `subscription.created`, `subscription.updated`, `subscription.canceled`,
-     `subscription.paused`, `subscription.resumed`, `transaction.completed`,
-     `transaction.payment_failed`
-   - 서명 시크릿(`pdl_whsec_…`)을 복사 → `PADDLE_WEBHOOK_SECRET`
-3. **API 키**
-   - Paddle 대시보드 → Developer tools → Authentication → API key → `PADDLE_API_KEY`
-   - 이 키가 있으면 "Upgrade" 버튼이 **워크스페이스 id를 담은 트랜잭션을 서버에서 생성**합니다.
-     결제가 끝나면 웹훅의 `custom_data.workspace`로 그 워크스페이스가 자동으로 Pro가 됩니다.
-     (키가 없으면 `CHECKOUT_URL_PRO` 정적 링크로 대체되고, 고객은 라이선스 키를 입력해야 합니다.)
-4. **환경변수 등록** (Render → Environment)
-
-| 변수 | 값 | 없을 때 동작 |
-|---|---|---|
-| `PADDLE_WEBHOOK_SECRET` | `pdl_whsec_…` | 웹훅이 503으로 거부됨(구독이 켜지지 않음) |
-| `PADDLE_API_KEY` | Paddle API 키 | 정적 결제 링크로 폴백 |
-| `PADDLE_PRICE_ID_PRO` | 월간 price id | `CHECKOUT_URL_PRO` 사용 |
-| `PADDLE_PRICE_ID_PRO_YEARLY` | 연간 price id | 위와 동일 |
-| `PADDLE_API_BASE` | 기본 `https://api.paddle.com`, 샌드박스는 `https://sandbox-api.paddle.com` | 기본값 |
-| `CHECKOUT_URL_PRO` | Paddle 체크아웃 링크(정적) | "Checkout opens shortly" 안내 |
-| `CHECKOUT_URL_PRO_YEARLY` | 연간 링크 | 위와 동일 |
-| `DOCPULSE_LICENSE_SECRET` | 임의의 긴 문자열 | 서버가 자동 생성해 `billing.json`에 보관 (값을 고정하려면 지정) |
-| `DOCPULSE_ADMIN_TOKEN` | 임의의 긴 문자열 | 운영자 API가 404 (기본 비활성) |
-| `RESEND_API_KEY` | Resend API 키 | 메일 알림 채널이 "설정 안 됨"으로 표시 |
-| `RESEND_API_BASE` | 기본 `https://api.resend.com` | 기본값 |
-| `DOCPULSE_MAIL_FROM` | `DocPulse <alerts@getdocpulse.com>` | SMTP_FROM 사용 |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_STARTTLS` | SMTP로 보낼 때 | Resend 없으면 메일 비활성 |
-| `DOCPULSE_DATA_DIR` | 예: `/var/data` | `프로젝트/data` (재시작 시 휘발 가능) |
-| `PADDLE_WEBHOOK_SECRET` 없이 `LEMONSQUEEZY_WEBHOOK_SECRET` | 기존 LS 스토어 유지 시 | LS 웹훅은 사용 안 함 |
-
-5. **샌드박스로 한 번 결제해 보기**
-   - `PADDLE_API_BASE=https://sandbox-api.paddle.com`, 샌드박스 price id, 샌드박스 웹훅 시크릿으로 위 과정을 반복.
-   - 결제 → `/app`의 Plan 카드가 PRO로 바뀌고, 4번째 링크가 생성되는지 확인.
-   - 고객 포털 링크로 해지 → 기간 만료일까지 Pro 유지 후 Free로 떨어지는지 확인.
-
-## 5. 운영자 API (수동 처리용)
-
-`DOCPULSE_ADMIN_TOKEN`을 설정하면 아래가 열립니다. 모두 `Authorization: Bearer <토큰>` 필요.
-
-| 요청 | 용도 |
+| 엔드포인트 | 하는 일 |
 |---|---|
-| `GET /api/admin/subscriptions` | 구독 목록 + 발급된 라이선스 키 + 활성화된 워크스페이스 |
-| `POST /api/admin/grant` `{workspace, days, email, note}` | 정적 결제 링크로 산 고객, 환불 보상, 체험 연장 등을 수동 부여 |
+| `POST /api/checkout` | Creem `POST /v1/checkouts`로 **워크스페이스가 담긴 결제 세션**을 만들고 `checkout_url`을 돌려줍니다. Creem 키가 없으면 Paddle → 정적 링크 → "곧 열립니다" 순으로 내려갑니다 |
+| `POST /api/webhooks/creem` | `creem-signature`(본문 HMAC-SHA256 hex) 검증 → `checkout.completed`·`subscription.*` 처리, 이벤트 id로 멱등 |
+| `POST /api/webhooks/paddle` | 2순위 경로. `Paddle-Signature`(ts + HMAC, 5분 창) 검증 |
+| `POST /api/webhooks/lemonsqueezy` | 기존 스토어 유지용(신규 불가) |
+| `GET /api/license` | 이 워크스페이스의 플랜·좌석·구독 상태·갱신일 |
+| `POST /api/license/activate` / `deactivate` | `DP-XXXXX-XXXXX-XXXXX` 라이선스 키 등록/해제(좌석 2개) |
+| `POST /api/admin/grant` | 수동 부여(환불 보상·체험 연장) — `DOCPULSE_ADMIN_TOKEN` 필요 |
+| `/terms` · `/privacy` · `/refunds` | `store/`의 약관·개인정보·환불 문서를 **getdocpulse.com 자체 도메인**에서 서빙 |
 
-## 6. 고객이 Pro를 켜는 3가지 경로
+**Pro가 켜지는 경로**
 
-1. **자동(권장)**: `PADDLE_API_KEY` 설정 → Upgrade 클릭 → 결제 → 웹훅이 `custom_data.workspace`로 자동 활성화.
-2. **라이선스 키**: 결제 영수증/안내 메일의 `DP-XXXXX-XXXXX-XXXXX`를 팝업의 "I have a license key" 또는 대시보드 "Have a key?"에 입력. **좌석 2개**(예: 대시보드 1 + 다른 PC 확장 1)까지 활성화되고, 해제하면 자리가 비워집니다.
-3. **수동 부여**: 정적 결제 링크로 결제한 고객은 `POST /api/admin/grant`로 기간을 부여하거나, 영수증의 구독 id를 확인해 키를 안내.
+1. 사용자가 Upgrade 클릭 → 서버가 Creem에 결제 세션을 만들면서 `metadata.workspace = ws_…`를 넣습니다.
+2. 결제 완료 → Creem이 `checkout.completed`를 보냅니다. 그 안의 `subscription.metadata.workspace`로 **그 브라우저가 자동으로 Pro**가 됩니다(키 입력 없음).
+3. 갱신은 `subscription.paid`, 해지는 `subscription.canceled`(결제한 기간 끝까지 Pro 유지), 만료는 `subscription.expired`(Free로 복귀).
+4. 브라우저를 바꾸면 영수증의 라이선스 키 `DP-…`를 팝업/대시보드에 입력해 좌석 1개를 씁니다(사람당 2좌석).
 
-## 7. 비용과 인프라
+### 환경변수 (Render → Environment)
 
-| 항목 | 금액 | 비고 |
+| 변수 | 값 | 없을 때 |
 |---|---|---|
-| Paddle 가입·월 이용료 | **$0** | 성공할 때만 5% + $0.50 |
-| 정산 최소 금액 | $100 | 매월 1일 집계, 15일까지 지급 |
-| Render 무료 플랜 | $0 | 15분 무활동 시 슬립, **재시작하면 디스크 데이터 소실 위험** |
-| Render Starter + 디스크 | 약 $7/월 + $0.25/GB | `render.yaml`에 `disk:`를 추가하고 `DOCPULSE_DATA_DIR=/var/data` 지정 |
-| 도메인 | `getdocpulse.com` 1년차 $10.81 (갱신 $11.81) | 이미 확보 |
+| `CREEM_WEBHOOK_SECRET` | Creem 웹훅 서명 시크릿 | 웹훅이 `no_webhook_secret`으로 거부 → Pro가 켜지지 않음 |
+| `CREEM_API_KEY` | `creem_…` (테스트 키는 `creem_test_…`) | 정적 링크/안내로 폴백 |
+| `CREEM_PRODUCT_ID_PRO` | 월간 상품 id `prod_…` | 위와 같음 |
+| `CREEM_PRODUCT_ID_PRO_YEARLY` | 연간 상품 id | 월간만 동작 |
+| `CREEM_API_BASE` | 기본 `https://api.creem.io`, 테스트는 `https://test-api.creem.io` | 기본값 |
+| `CREEM_SUCCESS_URL` | 결제 후 이동지(기본 `https://getdocpulse.com/app?upgraded=1`) | 기본값 |
+| `CHECKOUT_URL_PRO` / `_YEARLY` | 정적 결제 링크(키 없이 쓸 때) | 안내 문구 |
+| `DOCPULSE_LICENSE_SECRET` | 임의의 긴 문자열(고정하면 발급 키가 계속 유효) | 서버가 생성해 `billing.json`에 보관 |
+| `DOCPULSE_ADMIN_TOKEN` | 임의의 긴 문자열 | 운영자 API가 404 |
+| `DOCPULSE_DATA_DIR` | 유료 고객이 생기면 `/var/data` | 재시작 시 휘발 가능 |
 
-> **유료 고객이 생기면 Render 유료 플랜 + 디스크(약 $7.25/월)로 올리는 것을 권장합니다.** 무료 플랜은 슬립 후 재시작 때
-> 메모리 데이터가 사라져, 이미 보낸 추적 링크가 열리지 않을 수 있습니다. (JSON 영속화는 구현되어 있으나 디스크가 휘발성이면 함께 사라짐.
-> 무료로 유지하려면 Neon/Supabase 같은 무료 DB로 옮기는 작업이 한 번 더 필요합니다.)
+---
 
-## 8. 알아 둘 한계 (지금 상태)
+## 3. 계정 개설 순서 (사람이 직접 하는 부분)
+
+> 계정 생성·본인인증·계좌 입력은 본인만 할 수 있습니다. 아래는 그때 무엇이 필요한지입니다.
+
+| 단계 | 할 일 | 준비물 |
+|---|---|---|
+| 1 | `creem.io` 가입(신용카드 불필요, 초대·대기 없음) | 이메일 하나 |
+| 2 | 대시보드에서 **Test Mode**로 상품 2개 생성: `DocPulse Pro` (recurring, $19/month), `DocPulse Pro Yearly` (recurring, $180/year) — 상품 id `prod_…` 복사 | 상품 설명(영문 한 줄) |
+| 3 | Settings → Business Details: 상호/이름, **세금 거주지 South Korea**, 지원 이메일을 **사이트에 보이는 주소와 동일하게**(`blacklabel.j@gmail.com`) | — |
+| 4 | Balance → Payout Account → **KYC**: 정부 발급 신분증(여권 또는 주민등록증) 촬영 + 본인 얼굴 확인 | 신분증 원본, 조명 좋은 곳 |
+| 5 | 정산 계좌 등록: **KYC 이름과 동일한 개인 명의 계좌**, 해외 송금 수취 가능해야 함(불가하거나 번거로우면 USDC 지갑 선택). 한국은 이체 제한 목록에 없어 일반 은행 송금(USD)으로 받고, 입금 시 은행 환전 수수료는 별도 | 은행 계좌·SWIFT 코드 |
+| 6 | 심사 제출(계정 심사 1~2영업일). 사이트에 가격·약관·개인정보·환불·지원 이메일이 보여야 통과 | 아래 체크리스트 |
+| 7 | 승인 후 Live Mode에서 같은 상품 2개를 다시 만들고, Live `prod_…` + Live API 키 + 웹훅 시크릿을 Render에 입력 | — |
+| 8 | 웹훅 등록: URL `https://getdocpulse.com/api/webhooks/creem`, 이벤트 `checkout.completed`, `subscription.paid`, `subscription.active`, `subscription.canceled`, `subscription.expired`, `subscription.paused` | — |
+| 9 | 테스트 카드로 한 번 결제 → `/app` 플랜 카드가 Pro로 바뀌고 링크 4개째가 열리는지 확인 → 해지 → 기간 끝까지 Pro 유지되는지 확인 | Creem 테스트 카드 |
+
+### 심사 통과 체크리스트 (사이트 쪽은 이미 맞춰 둠)
+
+- [x] **자체 도메인** — `https://getdocpulse.com` (github.io 불가; 기존 github.io 약관 링크는 도메인 내 `/terms`·`/privacy`·`/refunds`로 교체)
+- [x] 가격이 사이트에 보임 ($19/월, $180/년)
+- [x] 약관·개인정보·환불 문서가 같은 도메인에서 열림
+- [x] 지원 이메일이 사이트와 약관에 동일하게 표기됨
+- [x] 어떤 제품인지 한눈에 보임(랜딩 히어로·기능·FAQ)
+- [ ] **라이브 배포** — 지금 `https://getdocpulse.com`은 결제 코드 이전 빌드입니다(`/api/config`가 404). 승인 전에 최신 코드로 재배포해야 결제 세션이 만들어집니다
+- [ ] Business Details의 지원 이메일 = `blacklabel.j@gmail.com` (사이트 표기와 일치)
+
+---
+
+## 4. 운영 전에 알아 둘 것
 
 | 항목 | 내용 |
 |---|---|
-| 계정/로그인 없음 | 워크스페이스 id는 브라우저가 생성해 `chrome.storage`/`localStorage`에 보관. 기기를 바꾸면 라이선스 키로 다시 활성화(자리 1개 사용) |
-| 좌석 = 브라우저 | 확장 1 + 대시보드 1 = 2자리. 브라우저 저장소를 지우면 자리가 남은 채로 새 자리를 쓰게 되므로, 그때는 운영자 API로 정리 |
-| 서버 Free 제한 | 워크스페이스당 활성 링크 3개. 삭제(revoke)하면 자리가 다시 남 |
-| 공용 데모 워크스페이스 | 헤더 없이 접근하면 항상 `demo`(쇼케이스)로 처리되어 무제한. 실제 사용자는 항상 자기 워크스페이스 헤더를 보냄 |
-| 이메일 알림 | Resend 또는 SMTP 설정 시에만 동작. 미설정이면 Slack/Discord만 사용 가능 |
-| 결제 화면 언어/통화 | Paddle 체크아웃이 처리(USD 표시) |
+| 정산 입금 시점 | 결제 후 7~12일이 지나야 정산 가능 잔액이 되고, 8일 이전 결제는 15일, 23일 이전 결제는 다음달 1일 정산 창에 들어갑니다 |
+| 소액 정산 수수료 | $7 또는 1% 중 큰 금액. 첫 매출이 $50~$100이면 수수료 비중이 7~14%라, 가능하면 $200 이상 모아서 정산하는 편이 낫습니다 |
+| 명의 불일치 | KYC 이름과 정산 계좌 명의가 다르면 지급이 거부됩니다(개인으로 등록했으면 개인 계좌만) |
+| 한국 세무 | MoR이 판매자·과세 주체라 해외 부가세는 Creem이 처리하지만, 정산받은 수익의 국내 신고 의무는 남습니다 — 신고 방식은 세무 상담으로 확정하세요 |
+| 무료 호스팅 | Render 무료 플랜은 15분 무활동 후 슬립하고 디스크가 휘발성입니다. 유료 고객이 생기면 Starter + 디스크(약 $7.25/월)로 올리거나 DB로 옮겨야 이미 보낸 추적 링크가 살아남습니다 |
+| 환불 | 14일 전액 환불 정책(`/refunds`). 환불은 Creem이 원결제 수단으로 처리 |
+| 계정 중복 | Creem은 1인 1계정만 허용합니다(중복 계정 금지) |
+
+## 5. 샌드박스에서 먼저 해 보기
+
+1. `CREEM_API_BASE=https://test-api.creem.io`, `CREEM_API_KEY=creem_test_…`, 테스트 상품 id, 테스트 웹훅 시크릿으로 위 과정을 반복합니다.
+2. 로컬은 `python3 tools/test_billing.py`가 이미 같은 흐름(세션 생성 → 서명 검증 → 자동 Pro → 갱신 → 해지 → 만료)을 가짜 Creem 서버로 검증합니다(69/69).
+3. 실제 테스트 결제는 Test Mode 체크아웃에서 카드 `4242 4242 4242 4242`(미래 만료일·아무 CVC)로 합니다.

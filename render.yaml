@@ -46,7 +46,21 @@ services:
       - key: PYTHON_VERSION
         value: "3.12.6"
       # --- billing: fill these in when the payment account exists ------------
-      - key: PADDLE_WEBHOOK_SECRET   # pdl_whsec_…  (subscription lifecycle)
+      # Creem is the chosen provider: checkout.completed / subscription.* into
+      # /api/webhooks/creem, signed with `creem-signature` (HMAC-SHA256 hex).
+      - key: CREEM_WEBHOOK_SECRET   # Developers → Webhooks → signing secret
+        sync: false
+      - key: CREEM_API_KEY          # creem_… (creem_test_… in test mode)
+        sync: false
+      - key: CREEM_PRODUCT_ID_PRO   # prod_…  $19/month (recurring)
+        sync: false
+      - key: CREEM_PRODUCT_ID_PRO_YEARLY   # prod_…  $180/year (recurring)
+        sync: false
+      - key: CREEM_API_BASE         # https://test-api.creem.io while testing
+        sync: false
+      - key: CREEM_SUCCESS_URL      # default https://getdocpulse.com/app?upgraded=1
+        sync: false
+      - key: PADDLE_WEBHOOK_SECRET   # second route, kept: pdl_whsec_…
         sync: false
       - key: PADDLE_API_KEY          # creates a checkout tied to the workspace
         sync: false
