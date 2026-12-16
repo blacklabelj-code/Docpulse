@@ -126,6 +126,21 @@ went live 2026-12-15 15:02 KST, deploy `dep-dcgdfj3l550s73eoaadg`, build 33.8 s.
 `200` on `/`, `/app`, `/api/health`, `/api/config`, `/terms`, `/privacy`, `/refunds`,
 `/r/acme-corp-7396`, `/api/stats`, `/api/stream`.
 
+Deploy record: `b5ce90f` (a visitor with no workspace gets its own `ws_` at Upgrade) went
+live 2026-12-16 11:56 KST, deploy `dep-dcgvrjnlot8c739ekmb0`, triggered through the Render
+API. The same deploy switched the service from the Creem **test** key to **live**:
+`CREEM_API_KEY` and `CREEM_WEBHOOK_SECRET` are the live ones, `CREEM_API_BASE` is
+`https://api.creem.io`, `CREEM_PRODUCT_ID_PRO`/`_PRO_YEARLY` are the live products. Verified
+`200` on `/` and `/api/health` (`checkoutReady: true`, providers `["creem"]`), a live checkout
+URL from `POST /api/checkout` (`https://www.creem.io/checkout/prod_…`, no `test-`),
+and a Creem test event delivered to `/api/webhooks/creem` as `200 {"ok": true}` (signature
+matched). No real card payment was made.
+
+**Auto-deploy note:** the live env vars were written with `PUT /v1/services/{id}/env-vars/{key}`
+through a temporary Render API key, which was revoked right after (a call with it now answers
+`401`). Writing env vars does not start a deploy by itself; the deploy above was started with
+`POST /v1/services/{id}/deploys`.
+
 Hosted deploy is prepared: `web/server.py` reads `$PORT` and `DOCPULSE_HOST`
 (default `127.0.0.1`, so local runs are unchanged), and `render.yaml` deploys the
 whole thing as one free Render web service (`python3 web/server.py`).

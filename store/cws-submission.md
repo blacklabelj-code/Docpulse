@@ -121,3 +121,4 @@ Questions: blacklabel.j@gmail.com
 | 심사 제출 | ✅ 2026-12-15 08:32 KST 제출, **검토 대기 중** (항목 ID `mfinlnpmdjplhindnhmfplpcgacmdbdh`, 통과 시 자동 게시) — 캡처 `store/cws-pending-review.png` |
 | 스토어 등록정보 | ✅ 카테고리 생산성→워크플로 및 계획, 언어 영어(미국), 홈페이지·지원 URL `https://getdocpulse.com`, 아이콘 128px + 스크린샷 3장 + 프로모 타일 업로드 |
 | 스크린샷 정리 | ✅ 2026-12-15 재생성 완료 — 예시 링크가 `getdocpulse.com/r/acme-corp-96cb`로 출력됩니다(`DOCPULSE_PUBLIC_BASE=https://getdocpulse.com` 상태에서 `tools/preview.py` → `tools/store_assets.py`). 남은 흠 | 스토어에 업로드된 3장은 재생성 전 이미지이므로, 서버 배포 후 스토어 콘솔에서 같은 파일명으로 교체하면 최신 UI(플랜 카드·알림 설정)로 맞춰집니다 |
+| 스크린샷 교체 제출 | ✅ 2026-12-16 12:02 KST — 게시된 목록의 1번 슬라이드에 `dpulse.link/acme-corp-96cb`가 찍혀 있던 것을 확인하고, `store/assets/screenshot-1~3-1280x800.png`(getdocpulse.com 기준)로 3장 모두 교체 후 **검토를 위해 제출**(자동 게시 체크). 콘솔 상태 `검토 대기 중` |
