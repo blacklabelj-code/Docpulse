@@ -576,11 +576,17 @@
   }
 
   async function upgrade() {
+    // Ask for a workspace before paying, so the subscription has somewhere to land:
+    // the demo workspace is a shared showcase and is never billed.
+    if (!identity.ws) { identity.ws = newWorkspace(); saveIdentity(); }
     try {
       const data = await api("/api/checkout", { method: "POST", json: { period: "monthly" } });
+      if (data.workspace) { identity.ws = data.workspace; saveIdentity(); }
       if (data.url) { window.open(data.url, "_blank", "noopener"); return; }
     } catch (err) {
-      const msg = (err.data && err.data.message) || "Checkout is not open yet.";
+      const data = err.data || {};
+      if (data.workspace) { identity.ws = data.workspace; saveIdentity(); }
+      const msg = data.message || "Checkout is not open yet.";
       toast("Checkout isn't open yet", msg);
       $("#keyRow").hidden = false;
       $("#keyInput").focus();

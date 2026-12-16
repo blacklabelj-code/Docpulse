@@ -63,6 +63,7 @@ import os
 import queue
 import random
 import re
+import secrets
 import threading
 import time
 import urllib.parse
@@ -106,6 +107,18 @@ WS_HEADER = "X-DocPulse-Workspace"
 LICENSE_HEADER = "X-DocPulse-License"
 PRICE_MONTHLY = 19
 PRICE_YEARLY = 180
+
+
+def new_workspace():
+    """A fresh `ws_…` id for a browser that has not got one yet.
+
+    The demo workspace is a shared showcase that is reseeded on every boot, so a
+    real subscription must never land on it. A visitor who upgrades straight
+    from a page that has not created an id (the landing page, a fresh browser)
+    gets one here, and the checkout carries it into Creem's metadata so the
+    webhook upgrades exactly that browser.
+    """
+    return "ws_" + secrets.token_hex(6)
 
 # The legal pages live in store/ (the same files the store submission ships) and are
 # served from the product's own domain: Creem's account review requires the Terms,
@@ -1151,6 +1164,10 @@ class Handler(BaseHTTPRequestHandler):
         # -- money ----------------------------------------------------------
         if path == "/api/checkout":
             ws = self.workspace_with_license()
+            if ws == DEMO_WS:
+                # Nobody's demo visit becomes a paid workspace: mint one for this
+                # visitor and hand it back so the page can keep it.
+                ws = new_workspace()
             period = "yearly" if (body.get("period") == "yearly") else "monthly"
             url, source = billing.checkout_url(ws, period)
             if not url:
@@ -1158,8 +1175,10 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": False, "error": "checkout_not_configured",
                     "message": "Checkout is not open yet — the payment account is still being verified.",
                     "price": {"monthly": PRICE_MONTHLY, "yearly": PRICE_YEARLY},
+                    "workspace": ws,
                 }, 503)
-            return self._json({"ok": True, "url": url, "source": source, "period": period})
+            return self._json({"ok": True, "url": url, "source": source, "period": period,
+                               "workspace": ws})
 
         if path == "/api/license/activate":
             key = (body.get("key") or self.license_key() or "").strip()

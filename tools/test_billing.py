@@ -740,6 +740,27 @@ def run():
         check("config reports checkout ready once the Creem key is in place",
               cfg["checkout"]["ready"] is True and "creem" in cfg["checkout"]["providers"],
               json.dumps(cfg["checkout"]))
+
+        # A browser that has never created a workspace (landing page, first visit)
+        # must not have its subscription mapped onto the shared demo workspace.
+        CREEM_API.take()
+        status, body, _ = srv4.call("POST", "/api/checkout", body={"period": "monthly"})
+        sent = CREEM_API.take()
+        minted = body.get("workspace") or ""
+        sent_ws = ((sent[0]["payload"].get("metadata") or {}).get("workspace")) if sent else None
+        check("a visitor with no workspace gets its own ws_ id back from Upgrade",
+              status == 200 and bool(billing.WS_RE.match(minted)) and minted != billing.DEMO_WORKSPACE
+              and sent_ws == minted,
+              f'{status} minted={minted} sent={sent_ws}')
+        status, body2, _ = srv4.call("POST", "/api/checkout", body={"period": "monthly"})
+        check("each anonymous Upgrade mints a different workspace, never the demo one",
+              status == 200 and body2.get("workspace") not in (minted, billing.DEMO_WORKSPACE)
+              and bool(billing.WS_RE.match(body2.get("workspace") or "")),
+              str(body2.get("workspace")))
+        status, body3, _ = srv4.call("POST", "/api/checkout", body={"period": "monthly"},
+                                     headers=ws_headers(ws))
+        check("a browser that has a workspace keeps the id it already owns",
+              status == 200 and body3.get("workspace") == ws, str(body3.get("workspace")))
     finally:
         srv4.stop()
 

@@ -42,7 +42,20 @@
   /* upgrade --------------------------------------------------------------
      The Pro button asks the server for a checkout URL. With no payment account
      connected yet the server answers 503 and we say so plainly instead of
-     sending the visitor to a dead page. */
+     sending the visitor to a dead page. The server mints a `ws_…` workspace for
+     a visitor who has none and returns it: it goes into the same localStorage
+     the dashboard reads, so the paid plan lands on this browser and not on the
+     shared demo workspace. */
+  const DASH_KEY = "docpulse.dashboard.v1";
+
+  function keepWorkspace(ws) {
+    if (!ws) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(DASH_KEY) || "{}");
+      localStorage.setItem(DASH_KEY, JSON.stringify(Object.assign(saved, { ws })));
+    } catch { /* private mode: the dashboard will mint its own */ }
+  }
+
   const proCta = $("#proCta");
   if (proCta) {
     proCta.addEventListener("click", async (e) => {
@@ -55,6 +68,7 @@
           body: JSON.stringify({ period: proCta.dataset.checkout || "monthly" }),
         });
         const data = await res.json().catch(() => ({}));
+        keepWorkspace(data.workspace);
         if (data.url) { location.href = data.url; return; }
         toast("Checkout opens shortly",
               "The payment account is being verified — start free and keep your links.");
